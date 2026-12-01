@@ -1,54 +1,140 @@
 import { FormEvent, useState } from 'react';
-import { CheckCircle2, AlertCircle, Send, RotateCcw } from 'lucide-react';
 import {
-  BRANCH_OPTIONS,
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  QrCode,
+  RotateCcw,
+  Send,
+} from 'lucide-react';
+import {
   RATING_LABELS,
-  TASK_OPTIONS,
   VISIT_COUNT_OPTIONS,
 } from '../constants/gasCode';
+import {
+  BRANCH_TRANSLATIONS,
+  RATING_TRANSLATIONS,
+  TASK_TRANSLATIONS,
+  translateValue,
+  UI_TRANSLATIONS,
+  VISIT_COUNT_TRANSLATIONS,
+} from '../i18n/translations';
 import { submitFeedback } from '../services/feedbackApi';
-import { DataSourceMode } from '../types/feedback';
+import { DataSourceMode, FormCatalog, LanguageCode } from '../types/feedback';
+import { ColorfulSelect } from './ColorfulSelect';
 
 interface FeedbackFormProps {
+  lang: LanguageCode;
   dataMode: DataSourceMode;
+  catalog: FormCatalog;
   onSubmitted: () => void;
   onOpenSetup: () => void;
+  onOpenQr: () => void;
+  onBackPortal: () => void;
 }
 
-const RATING_STYLES: Record<string, { border: string; activeBg: string; text: string; score: string }> = {
+interface RatingVisualConfig {
+  activeCard: string;
+  iconBg: string;
+  iconColor: string;
+  labelColor: string;
+  score: string;
+}
+
+const RATING_VISUALS: Record<string, RatingVisualConfig> = {
   'ඉතා හොඳයි': {
-    border: 'border-blue-600',
-    activeBg: 'bg-blue-50',
-    text: 'text-blue-900',
+    activeCard:
+      'border-blue-500 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25',
+    iconBg: 'bg-blue-500/15 dark:bg-blue-500/25',
+    iconColor: 'text-blue-600 dark:text-sky-300',
+    labelColor: 'text-blue-900 dark:text-sky-100',
     score: '5 / 5',
   },
   'හොඳයි': {
-    border: 'border-emerald-600',
-    activeBg: 'bg-emerald-50',
-    text: 'text-emerald-900',
+    activeCard:
+      'border-emerald-500 bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/25',
+    iconBg: 'bg-emerald-500/15 dark:bg-emerald-500/25',
+    iconColor: 'text-emerald-600 dark:text-emerald-300',
+    labelColor: 'text-emerald-900 dark:text-emerald-100',
     score: '4 / 5',
   },
   'සාමාන්‍යයි': {
-    border: 'border-amber-600',
-    activeBg: 'bg-amber-50',
-    text: 'text-amber-900',
+    activeCard:
+      'border-amber-500 bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/25',
+    iconBg: 'bg-amber-500/15 dark:bg-amber-500/25',
+    iconColor: 'text-amber-600 dark:text-amber-300',
+    labelColor: 'text-amber-900 dark:text-amber-100',
     score: '3 / 5',
   },
   'අඩුයි': {
-    border: 'border-orange-600',
-    activeBg: 'bg-orange-50',
-    text: 'text-orange-900',
+    activeCard:
+      'border-orange-500 bg-gradient-to-br from-orange-600 to-red-500 text-white shadow-lg shadow-orange-500/25',
+    iconBg: 'bg-orange-500/15 dark:bg-orange-500/25',
+    iconColor: 'text-orange-600 dark:text-orange-300',
+    labelColor: 'text-orange-900 dark:text-orange-100',
     score: '2 / 5',
   },
   'ඉතා අඩුයි': {
-    border: 'border-red-600',
-    activeBg: 'bg-red-50',
-    text: 'text-red-900',
+    activeCard:
+      'border-rose-500 bg-gradient-to-br from-rose-600 to-red-700 text-white shadow-lg shadow-rose-500/25',
+    iconBg: 'bg-rose-500/15 dark:bg-rose-500/25',
+    iconColor: 'text-rose-600 dark:text-rose-300',
+    labelColor: 'text-rose-900 dark:text-rose-100',
     score: '1 / 5',
   },
 };
 
-export function FeedbackForm({ dataMode, onSubmitted, onOpenSetup }: FeedbackFormProps) {
+const QUALITY_EMOJIS: Record<string, string> = {
+  'ඉතා හොඳයි': '🤩',
+  'හොඳයි': '😊',
+  'සාමාන්‍යයි': '😐',
+  'අඩුයි': '😟',
+  'ඉතා අඩුයි': '😠',
+};
+
+const STAFF_EMOJIS: Record<string, string> = {
+  'ඉතා හොඳයි': '🥰',
+  'හොඳයි': '😄',
+  'සාමාන්‍යයි': '🙂',
+  'අඩුයි': '😕',
+  'ඉතා අඩුයි': '😞',
+};
+
+const BRANCH_COLORS = [
+  '#2563EB',
+  '#7C3AED',
+  '#0D9488',
+  '#DB2777',
+  '#059669',
+  '#EA580C',
+  '#4F46E5',
+  '#0284C7',
+  '#D97706',
+  '#9333EA',
+];
+
+const TASK_COLORS = [
+  '#0284C7',
+  '#7C3AED',
+  '#059669',
+  '#D97706',
+  '#DB2777',
+  '#4F46E5',
+  '#EA580C',
+];
+
+const VISIT_COLORS = ['#10B981', '#0284C7', '#F59E0B', '#EF4444'];
+
+export function FeedbackForm({
+  lang,
+  dataMode,
+  catalog,
+  onSubmitted,
+  onOpenSetup,
+  onOpenQr,
+  onBackPortal,
+}: FeedbackFormProps) {
+  const t = UI_TRANSLATIONS[lang];
   const [branch, setBranch] = useState('');
   const [customBranch, setCustomBranch] = useState('');
   const [taskChoice, setTaskChoice] = useState('');
@@ -94,7 +180,7 @@ export function FeedbackForm({ dataMode, onSubmitted, onOpenSetup }: FeedbackFor
       !customerName.trim() ||
       !phone.trim()
     ) {
-      setErrorMessage('කරුණාකර සියලු අනිවාර්ය තොරතුරු (*) සම්පූර්ණ කරන්න.');
+      setErrorMessage(t.formRequiredError);
       return;
     }
 
@@ -115,7 +201,7 @@ export function FeedbackForm({ dataMode, onSubmitted, onOpenSetup }: FeedbackFor
       onSubmitted();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'ප්‍රතිචාරය යැවීමේදී දෝෂයක් ඇති විය.'
+        err instanceof Error ? err.message : 'Submission error'
       );
     } finally {
       setIsSubmitting(false);
@@ -138,212 +224,278 @@ export function FeedbackForm({ dataMode, onSubmitted, onOpenSetup }: FeedbackFor
     setSubmittedInfo(null);
   }
 
+  const branchOptions = [
+    ...catalog.branches.map((item, idx) => ({
+      value: item,
+      label: translateValue(item, BRANCH_TRANSLATIONS, lang),
+      dotColor: BRANCH_COLORS[idx % BRANCH_COLORS.length],
+    })),
+    {
+      value: '__other__',
+      label: t.formBranchOtherOpt,
+      dotColor: '#9333EA',
+    },
+  ];
+
+  const visitOptions = VISIT_COUNT_OPTIONS.map((item, idx) => ({
+    value: item,
+    label: translateValue(item, VISIT_COUNT_TRANSLATIONS, lang),
+    dotColor: VISIT_COLORS[idx % VISIT_COLORS.length],
+  }));
+
+  const taskOptions = catalog.tasks.map((item, idx) => ({
+    value: item,
+    label: translateValue(item, TASK_TRANSLATIONS, lang),
+    dotColor: TASK_COLORS[idx % TASK_COLORS.length],
+  }));
+
+  const inputClass =
+    'w-full min-h-[44px] px-3.5 py-2.5 bg-white/75 dark:bg-[#111928]/80 backdrop-blur-md border border-blue-200/80 dark:border-white/20 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40';
+
   if (submittedInfo) {
     return (
-      <div className="max-w-2xl mx-auto py-8 px-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
-          <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto mb-5">
-            <CheckCircle2 className="w-6 h-6" />
+      <div className="max-w-2xl mx-auto py-10 px-4">
+        <div className="glass-surface rounded-2xl p-8 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-500/25">
+            <CheckCircle2 className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">
-            ඔබගේ වටිනා ප්‍රතිචාරය සාර්ථකව සටහන් විය
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mb-2">
+            {t.formSuccessKicker}
+          </p>
+          <h2 className="text-2xl font-bold heading-gradient mb-2">
+            {t.formSuccessTitle}
           </h2>
-          <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-            මාතර කඩවත් සතර ප්‍රාදේශීය ලේකම් කාර්යාලයේ සේවා ගුණාත්මකභාවය ඉහළ නැංවීමට ඔබ දැක්වූ සහයෝගය අගය කරමු.
+          <p className="text-sm text-slate-700 dark:text-slate-300 mb-6 leading-relaxed">
+            {t.formSuccessDesc}
           </p>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 mb-6 text-xs text-slate-600 flex items-center justify-center gap-3 flex-wrap">
-            <span className="font-medium text-slate-800">
-              {submittedInfo.mode === 'live'
-                ? 'Google Sheet වෙත සජීවීව සුරැකිණි'
-                : 'පෙරදසුන් ආකාරයෙන් (Browser Storage) සුරැකිණි'}
+          <div className="bg-white/40 dark:bg-white/10 border border-white/60 dark:border-white/20 rounded-xl p-4 mb-6 text-xs text-slate-800 dark:text-slate-200 flex items-center justify-center gap-3 flex-wrap">
+            <span className="font-semibold text-blue-700 dark:text-sky-300">
+              {submittedInfo.mode === 'live' ? t.formSavedLive : t.formSavedPreview}
             </span>
             {submittedInfo.number && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono-tabular">අනු අංකය: #{submittedInfo.number}</span>
+                <span className="font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">
+                  {t.formSerialLabel}: #{submittedInfo.number}
+                </span>
               </>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleResetForm}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
-          >
-            <RotateCcw className="w-4 h-4" />
-            නව ප්‍රතිචාරයක් ඇතුළත් කරන්න
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="glass-button inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-semibold rounded-xl whitespace-nowrap cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              {t.formNewBtn}
+            </button>
+            <button
+              type="button"
+              onClick={onBackPortal}
+              className="glass-button-subtle inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-sm font-medium rounded-xl whitespace-nowrap cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              {t.formBackPortal}
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6">
-      <div className="mb-6">
-        <p className="text-xs font-medium text-slate-500 mb-1.5">
-          මාතර කඩවත් සතර ප්‍රාදේශීය ලේකම් කාර්යාලය · පාරිභෝගික සේවා ඇගයීම
-        </p>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-          පාරිභෝගික තෘප්තිමත්භාවය ඇගයීමේ පෝරමය
-        </h1>
-        <p className="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
-          ඔබ අද දින ලබාගත් සේවාව පිළිබඳ අවංක අදහස් පහතින් සටහන් කරන්න. ඔබගේ තොරතුරු සෘජුවම ආයතනික කළමනාකරණ පද්ධතිය වෙත යොමු කෙරේ.
-        </p>
+    <div className="max-w-4xl mx-auto py-7 px-4 sm:px-6 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold text-blue-700 dark:text-sky-300 mb-1.5">
+            {t.formKicker}
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold heading-gradient tracking-tight">
+            {t.formTitle}
+          </h1>
+          <p className="text-sm text-slate-700 dark:text-slate-300 mt-2 max-w-2xl leading-relaxed">
+            {t.formDesc}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenQr}
+          className="glass-button-subtle inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-end cursor-pointer"
+        >
+          <QrCode className="w-4 h-4 text-violet-600 dark:text-violet-300" />
+          {t.navQr}
+        </button>
       </div>
 
       {dataMode !== 'live' && (
-        <div className="mb-6 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-xs text-amber-900 leading-relaxed">
-            දැනට පවතින්නේ පෙරදසුන් (Preview) ආකාරයයි. සජීවී Google Sheet වෙත දත්ත යැවීම සඳහා Apps Script Web App URL එක සම්බන්ධ කරන්න.
+        <div className="glass-surface rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+            {t.formPreviewNotice}
           </p>
           <button
             type="button"
             onClick={onOpenSetup}
-            className="text-xs font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-700 whitespace-nowrap shrink-0 self-start sm:self-center"
+            className="text-xs font-semibold text-blue-700 dark:text-sky-300 underline underline-offset-2 whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
           >
-            පිහිටුවීම් බලන්න
+            {t.formViewSetup}
           </button>
         </div>
       )}
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-8"
+        className="glass-surface rounded-2xl p-6 sm:p-8 space-y-8"
         noValidate
       >
         {errorMessage && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-900 rounded-lg p-3.5 text-sm"
+            className="flex items-start gap-2.5 bg-rose-500/15 border border-rose-500/35 text-rose-900 dark:text-rose-200 rounded-xl p-3.5 text-sm"
           >
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-600" />
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* Section 1: Service Context */}
         <div className="space-y-5">
-          <div className="pb-2 border-b border-slate-100">
-            <h2 className="text-base font-semibold text-slate-900">
-              01. සේවාව ලබාගත් අංශය සහ කාර්යය
+          <div className="pb-2 border-b border-white/50 dark:border-white/15">
+            <h2 className="text-base font-bold text-blue-700 dark:text-sky-300">
+              {t.formSec1}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label htmlFor="branch-select" className="block text-sm font-medium text-slate-800 mb-2">
-                ඔබ සේවය ලබාගත් අංශය (ශාඛාව) <span className="text-red-600">*</span>
+              <label
+                htmlFor="branch-select"
+                className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2"
+              >
+                {t.formBranchLabel} <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
-              <select
+              <ColorfulSelect
                 id="branch-select"
                 value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-                required
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
-              >
-                <option value="">-- අංශය තෝරන්න --</option>
-                {BRANCH_OPTIONS.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-                <option value="__other__">වෙනත් අංශයක් (සඳහන් කරන්න)</option>
-              </select>
+                onChange={setBranch}
+                placeholder={t.formBranchPlaceholder}
+                options={branchOptions}
+                accentColor="blue"
+              />
               {branch === '__other__' && (
                 <input
                   type="text"
                   value={customBranch}
                   onChange={(e) => setCustomBranch(e.target.value)}
-                  placeholder="අංශයේ නම ඇතුළත් කරන්න"
-                  className="mt-2.5 w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
+                  placeholder={t.formBranchOtherPlaceholder}
+                  className={`mt-2.5 ${inputClass}`}
                 />
               )}
             </div>
 
             <div>
-              <label htmlFor="visit-select" className="block text-sm font-medium text-slate-800 mb-2">
-                මෙම කාර්යය සඳහා පැමිණි වාර ගණන <span className="text-red-600">*</span>
+              <label
+                htmlFor="visit-select"
+                className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2"
+              >
+                {t.formVisitLabel} <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
-              <select
+              <ColorfulSelect
                 id="visit-select"
                 value={visitCount}
-                onChange={(e) => setVisitCount(e.target.value)}
-                required
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
-              >
-                <option value="">-- වාර ගණන තෝරන්න --</option>
-                {VISIT_COUNT_OPTIONS.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+                onChange={setVisitCount}
+                placeholder={t.formVisitPlaceholder}
+                options={visitOptions}
+                accentColor="teal"
+              />
             </div>
           </div>
 
           <div>
-            <label htmlFor="task-select" className="block text-sm font-medium text-slate-800 mb-2">
-              පැමිණි කාර්යය <span className="text-red-600">*</span>
+            <label
+              htmlFor="task-select"
+              className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2"
+            >
+              {t.formTaskLabel} <span className="text-rose-600 dark:text-rose-400">*</span>
             </label>
-            <select
+            <ColorfulSelect
               id="task-select"
               value={taskChoice}
-              onChange={(e) => setTaskChoice(e.target.value)}
-              required
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
-            >
-              <option value="">-- කාර්යය තෝරන්න --</option>
-              {TASK_OPTIONS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+              onChange={setTaskChoice}
+              placeholder={t.formTaskPlaceholder}
+              options={taskOptions}
+              accentColor="violet"
+            />
 
             {taskChoice === 'වෙනත්' && (
               <input
                 type="text"
                 value={customTask}
                 onChange={(e) => setCustomTask(e.target.value)}
-                placeholder="ඔබ පැමිණි කාර්යය කෙටියෙන් සඳහන් කරන්න (උදා: ව්‍යාපාර නාම ලියාපදිංචිය)"
-                className="mt-2.5 w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
+                placeholder={t.formTaskOtherPlaceholder}
+                className={`mt-2.5 ${inputClass}`}
               />
             )}
           </div>
         </div>
 
-        {/* Section 2: Ratings */}
+        {/* Section 2: Ratings with Smart Colorful Icons */}
         <div className="space-y-6">
-          <div className="pb-2 border-b border-slate-100">
-            <h2 className="text-base font-semibold text-slate-900">
-              02. සේවා ගුණාත්මකභාවය සහ කාර්ය මණ්ඩල ඇගයීම
+          <div className="pb-2 border-b border-white/50 dark:border-white/15">
+            <h2 className="text-base font-bold text-violet-700 dark:text-violet-300">
+              {t.formSec2}
             </h2>
           </div>
 
+          {/* Service Quality with Colorful Emojis */}
           <div>
-            <span className="block text-sm font-medium text-slate-800 mb-3">
-              සේවා ගුණාත්මකභාවය කෙසේද? <span className="text-red-600">*</span>
+            <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">
+              {t.formQualityLabel} <span className="text-rose-600 dark:text-rose-400">*</span>
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {RATING_LABELS.map((label) => {
                 const selected = qualityRating === label;
-                const st = RATING_STYLES[label];
+                const vis = RATING_VISUALS[label];
+                const emoji = QUALITY_EMOJIS[label] || '😊';
                 return (
                   <button
                     key={label}
                     type="button"
                     onClick={() => setQualityRating(label)}
                     aria-pressed={selected}
-                    className={`min-h-[52px] px-3 py-2.5 rounded-lg border text-left transition-all flex flex-col justify-between ${
+                    className={`min-h-[96px] p-3 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2.5 cursor-pointer ${
                       selected
-                        ? `${st.border} ${st.activeBg} ${st.text} ring-2 ring-[#1E40AF]/15`
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300'
+                        ? vis.activeCard
+                        : 'border-white/70 dark:border-white/20 bg-white/55 dark:bg-[#111928]/65 hover:bg-white/80 dark:hover:bg-[#1a243b]/80'
                     }`}
                   >
-                    <span className="text-sm font-semibold leading-snug">{label}</span>
-                    <span className="text-[11px] font-mono-tabular opacity-75 mt-1">{st.score}</span>
+                    <div className="flex items-center justify-between w-full">
+                      <span
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-2xl leading-none select-none ${
+                          selected ? 'bg-white/20' : vis.iconBg
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {emoji}
+                      </span>
+                      <span
+                        className={`text-[11px] font-mono-tabular font-semibold ${
+                          selected ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {vis.score}
+                      </span>
+                    </div>
+                    <span
+                      className={`text-sm font-bold leading-snug ${
+                        selected ? 'text-white' : vis.labelColor
+                      }`}
+                    >
+                      {translateValue(label, RATING_TRANSLATIONS, lang)}
+                    </span>
                   </button>
                 );
               })}
@@ -351,43 +503,70 @@ export function FeedbackForm({ dataMode, onSubmitted, onOpenSetup }: FeedbackFor
           </div>
 
           {showReasonPrompt && (
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-              <label htmlFor="reason-input" className="block text-sm font-medium text-slate-800 mb-2">
-                සේවා ගුණාත්මකභාවය පිළිබඳ අඩුපාඩුවක් ඇත්නම්, ඊට හේතුව සඳහන් කරන්න
+            <div className="bg-amber-500/10 dark:bg-amber-500/15 border border-amber-400/40 rounded-xl p-4">
+              <label
+                htmlFor="reason-input"
+                className="block text-sm font-semibold text-amber-950 dark:text-amber-200 mb-2"
+              >
+                {t.formReasonLabel}
               </label>
               <textarea
                 id="reason-input"
                 rows={2}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="කරුණාකර හේතුව පැහැදිලිව සඳහන් කරන්න..."
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
+                placeholder={t.formReasonPlaceholder}
+                className="w-full px-3.5 py-2.5 bg-white/90 dark:bg-[#0D1424]/90 border border-amber-300/70 dark:border-amber-400/30 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
               />
             </div>
           )}
 
+          {/* Staff Behaviour with Colorful Emojis */}
           <div>
-            <span className="block text-sm font-medium text-slate-800 mb-3">
-              කාර්ය මණ්ඩලයේ හැසිරීම සහ සහයෝගය කෙසේද? <span className="text-red-600">*</span>
+            <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3">
+              {t.formStaffLabel} <span className="text-rose-600 dark:text-rose-400">*</span>
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {RATING_LABELS.map((label) => {
                 const selected = staffRating === label;
-                const st = RATING_STYLES[label];
+                const vis = RATING_VISUALS[label];
+                const emoji = STAFF_EMOJIS[label] || '🥰';
                 return (
                   <button
                     key={label}
                     type="button"
                     onClick={() => setStaffRating(label)}
                     aria-pressed={selected}
-                    className={`min-h-[52px] px-3 py-2.5 rounded-lg border text-left transition-all flex flex-col justify-between ${
+                    className={`min-h-[96px] p-3 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2.5 cursor-pointer ${
                       selected
-                        ? `${st.border} ${st.activeBg} ${st.text} ring-2 ring-[#1E40AF]/15`
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300'
+                        ? vis.activeCard
+                        : 'border-white/70 dark:border-white/20 bg-white/55 dark:bg-[#111928]/65 hover:bg-white/80 dark:hover:bg-[#1a243b]/80'
                     }`}
                   >
-                    <span className="text-sm font-semibold leading-snug">{label}</span>
-                    <span className="text-[11px] font-mono-tabular opacity-75 mt-1">{st.score}</span>
+                    <div className="flex items-center justify-between w-full">
+                      <span
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-2xl leading-none select-none ${
+                          selected ? 'bg-white/20' : vis.iconBg
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {emoji}
+                      </span>
+                      <span
+                        className={`text-[11px] font-mono-tabular font-semibold ${
+                          selected ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {vis.score}
+                      </span>
+                    </div>
+                    <span
+                      className={`text-sm font-bold leading-snug ${
+                        selected ? 'text-white' : vis.labelColor
+                      }`}
+                    >
+                      {translateValue(label, RATING_TRANSLATIONS, lang)}
+                    </span>
                   </button>
                 );
               })}
@@ -397,16 +576,19 @@ export function FeedbackForm({ dataMode, onSubmitted, onOpenSetup }: FeedbackFor
 
         {/* Section 3: Contact & Suggestions */}
         <div className="space-y-5">
-          <div className="pb-2 border-b border-slate-100">
-            <h2 className="text-base font-semibold text-slate-900">
-              03. සේවාලාභියාගේ තොරතුරු සහ යෝජනා
+          <div className="pb-2 border-b border-white/50 dark:border-white/15">
+            <h2 className="text-base font-bold text-emerald-700 dark:text-emerald-300">
+              {t.formSec3}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label htmlFor="customer-name" className="block text-sm font-medium text-slate-800 mb-2">
-                සේවාලාභියාගේ නම <span className="text-red-600">*</span>
+              <label
+                htmlFor="customer-name"
+                className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2"
+              >
+                {t.formNameLabel} <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <input
                 id="customer-name"
@@ -414,14 +596,17 @@ export function FeedbackForm({ dataMode, onSubmitted, onOpenSetup }: FeedbackFor
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 required
-                placeholder="ඔබගේ නම ඇතුළත් කරන්න"
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
+                placeholder={t.formNamePlaceholder}
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label htmlFor="customer-phone" className="block text-sm font-medium text-slate-800 mb-2">
-                දුරකථන අංකය <span className="text-red-600">*</span>
+              <label
+                htmlFor="customer-phone"
+                className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2"
+              >
+                {t.formPhoneLabel} <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <input
                 id="customer-phone"
@@ -429,38 +614,41 @@ export function FeedbackForm({ dataMode, onSubmitted, onOpenSetup }: FeedbackFor
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required
-                placeholder="07X XXX XXXX"
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-mono-tabular text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
+                placeholder={t.formPhonePlaceholder}
+                className={`${inputClass} font-mono-tabular`}
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="suggestions-input" className="block text-sm font-medium text-slate-800 mb-2">
-              ඔබගේ අදහස් හා යෝජනා (ඇත්නම්)
+            <label
+              htmlFor="suggestions-input"
+              className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2"
+            >
+              {t.formSuggestionsLabel}
             </label>
             <textarea
               id="suggestions-input"
               rows={3}
               value={suggestions}
               onChange={(e) => setSuggestions(e.target.value)}
-              placeholder="සේවාව තවදුරටත් වැඩිදියුණු කිරීම සඳහා ඔබගේ අදහස් ලියන්න..."
-              className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
+              placeholder={t.formSuggestionsPlaceholder}
+              className="w-full px-3.5 py-2.5 bg-white/75 dark:bg-[#111928]/80 backdrop-blur-md border border-blue-200/80 dark:border-white/20 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
         </div>
 
-        <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-slate-100">
-          <p className="text-xs text-slate-500">
-            <span className="text-red-600">*</span> ලකුණු කර ඇති ක්ෂේත්‍ර අනිවාර්ය වේ.
+        <div className="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-white/50 dark:border-white/15">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            <span className="text-rose-600 dark:text-rose-400">*</span> {t.formRequiredHint}
           </p>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="glass-button inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 disabled:opacity-60 text-sm font-semibold rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Send className="w-4 h-4" />
-            {isSubmitting ? 'යොමු කරමින් පවතී...' : 'ප්‍රතිචාරය යොමු කරන්න'}
+            {isSubmitting ? t.formSubmittingBtn : t.formSubmitBtn}
           </button>
         </div>
       </form>

@@ -102,18 +102,18 @@ export function ConnectionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="connection-modal-title"
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-xl p-6 shadow-lg">
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+      <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-cyan-500/30 rounded-2xl w-full max-w-xl p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <h2 id="connection-modal-title" className="text-lg font-bold text-slate-900">
+            <h2 id="connection-modal-title" className="text-lg font-bold text-slate-900 dark:text-white">
               Google Apps Script සහ Sheet සම්බන්ධතාව
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Cloudflare Pages මත සජීවීව ක්‍රියාත්මක වීමට Apps Script Web App URL එක ලබා දෙන්න.
             </p>
           </div>
@@ -121,7 +121,7 @@ export function ConnectionModal({
             type="button"
             onClick={onClose}
             aria-label="වසන්න"
-            className="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+            className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -132,21 +132,21 @@ export function ConnectionModal({
             <div
               className={`flex items-start gap-2.5 p-3 rounded-lg border text-xs leading-relaxed ${
                 isError
-                  ? 'bg-red-50 border-red-200 text-red-900'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-900 dark:text-red-200'
+                  : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
               }`}
             >
               {isError ? (
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
               ) : (
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
               )}
               <span>{statusMessage}</span>
             </div>
           )}
 
           <div>
-            <label htmlFor="gas-url-input" className="block text-sm font-medium text-slate-800 mb-1.5">
+            <label htmlFor="gas-url-input" className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-1.5">
               Google Apps Script Web App URL (/exec)
             </label>
             <input
@@ -155,10 +155,10 @@ export function ConnectionModal({
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-              className="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]/25 focus:border-[#1E40AF]"
+              className="w-full min-h-[44px] px-3.5 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono-tabular text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
             />
             {envUrl && (
-              <p className="text-[11px] text-slate-500 mt-1.5">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
                 Cloudflare Environment Variable (`VITE_GAS_WEBAPP_URL`) මගින් පෙරනිමි URL එකක් සකසා ඇත.
               </p>
             )}
@@ -167,7 +167,7 @@ export function ConnectionModal({
                 type="button"
                 disabled={isTesting}
                 onClick={handleTestAndSave}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
+                className="glass-button inline-flex items-center gap-2 px-4 py-2 disabled:opacity-60 text-xs font-semibold rounded-xl whitespace-nowrap cursor-pointer"
               >
                 <Link2 className="w-3.5 h-3.5" />
                 {isTesting ? 'පරීක්ෂා කරමින්...' : 'පරීක්ෂා කර සුරකින්න'}
@@ -176,7 +176,7 @@ export function ConnectionModal({
                 <button
                   type="button"
                   onClick={handleClearGasUrl}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-lg transition-colors whitespace-nowrap"
+                  className="glass-button-subtle inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-xl whitespace-nowrap cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   URL ඉවත් කරන්න
@@ -185,23 +185,23 @@ export function ConnectionModal({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100">
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between gap-4 mb-2">
-              <span className="text-sm font-medium text-slate-800">
+              <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
                 හෝ Google Sheet CSV ගොනුවකින් Offline පරීක්ෂා කරන්න
               </span>
               {hasCsv && (
                 <button
                   type="button"
                   onClick={handleClearCsv}
-                  className="text-xs text-red-600 hover:underline font-medium"
+                  className="text-xs text-red-600 dark:text-red-400 hover:underline font-medium cursor-pointer"
                 >
                   CSV ඉවත් කරන්න
                 </button>
               )}
             </div>
-            <label className="flex items-center justify-center gap-2 w-full py-3 px-4 border border-dashed border-slate-300 rounded-lg bg-slate-50 hover:bg-slate-100/70 cursor-pointer text-xs font-medium text-slate-700 transition-colors">
-              <Upload className="w-4 h-4 text-slate-500" />
+            <label className="flex items-center justify-center gap-2 w-full py-3 px-4 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950/60 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors">
+              <Upload className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               <span>Form Responses 1 (.csv) ගොනුව තෝරන්න</span>
               <input
                 type="file"
@@ -213,11 +213,11 @@ export function ConnectionModal({
           </div>
         </div>
 
-        <div className="pt-3 border-t border-slate-100 flex justify-end">
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+            className="glass-button-subtle px-4 py-2 text-xs font-semibold rounded-xl cursor-pointer"
           >
             අවසන්
           </button>

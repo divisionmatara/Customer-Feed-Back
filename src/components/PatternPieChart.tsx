@@ -8,6 +8,7 @@ import {
 } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { PATTERN_TYPES, RATING_COLORS } from '../constants/gasCode';
+import { ThemeMode } from '../types/feedback';
 
 Chart.register(PieController, ArcElement, Tooltip, Legend, ChartDataLabels);
 
@@ -15,6 +16,8 @@ interface PatternPieChartProps {
   labels: string[];
   counts: number[];
   ariaLabel: string;
+  theme?: ThemeMode;
+  unitLabel?: string;
 }
 
 function createPatternFill(
@@ -84,7 +87,13 @@ function createPatternFill(
   return ctx.createPattern(canvas, 'repeat') || baseColor;
 }
 
-export function PatternPieChart({ labels, counts, ariaLabel }: PatternPieChartProps) {
+export function PatternPieChart({
+  labels,
+  counts,
+  ariaLabel,
+  theme = 'light',
+  unitLabel = 'responses',
+}: PatternPieChartProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartRef = useRef<Chart | null>(null);
 
@@ -98,6 +107,10 @@ export function PatternPieChart({ labels, counts, ariaLabel }: PatternPieChartPr
       chartRef.current.destroy();
       chartRef.current = null;
     }
+
+    const isDark = theme === 'dark';
+    const textColor = isDark ? '#E2E8F0' : '#334155';
+    const sliceBorder = isDark ? '#0B1126' : '#FFFFFF';
 
     const patternFills = labels.map((_, index) =>
       createPatternFill(
@@ -114,7 +127,7 @@ export function PatternPieChart({ labels, counts, ariaLabel }: PatternPieChartPr
           {
             data: counts,
             backgroundColor: patternFills,
-            borderColor: '#ffffff',
+            borderColor: sliceBorder,
             borderWidth: 2,
             hoverOffset: 5,
           },
@@ -131,10 +144,14 @@ export function PatternPieChart({ labels, counts, ariaLabel }: PatternPieChartPr
           legend: {
             position: 'bottom',
             labels: {
+              color: textColor,
               padding: 10,
               boxWidth: 16,
               boxHeight: 12,
-              font: { size: 11, family: 'Plus Jakarta Sans, Noto Sans Sinhala, sans-serif' },
+              font: {
+                size: 11,
+                family: 'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
+              },
               generateLabels(chart) {
                 const dataset = chart.data.datasets[0];
                 const values = dataset.data as number[];
@@ -147,7 +164,8 @@ export function PatternPieChart({ labels, counts, ariaLabel }: PatternPieChartPr
                     fillStyle: Array.isArray(dataset.backgroundColor)
                       ? (dataset.backgroundColor[idx] as string)
                       : '#1D4ED8',
-                    strokeStyle: '#64748B',
+                    fontColor: textColor,
+                    strokeStyle: isDark ? '#94A3B8' : '#64748B',
                     lineWidth: 1,
                     hidden: !chart.getDataVisibility(idx),
                     index: idx,
@@ -163,7 +181,7 @@ export function PatternPieChart({ labels, counts, ariaLabel }: PatternPieChartPr
                 const sum = values.reduce((acc, v) => acc + Number(v || 0), 0);
                 const count = Number(context.raw || 0);
                 const pct = sum > 0 ? ((count / sum) * 100).toFixed(1) : '0.0';
-                return `${context.label}: ${count.toLocaleString('en-US')} ප්‍රතිචාර (${pct}%)`;
+                return `${context.label}: ${count.toLocaleString('en-US')} ${unitLabel} (${pct}%)`;
               },
             },
           },
@@ -185,7 +203,7 @@ export function PatternPieChart({ labels, counts, ariaLabel }: PatternPieChartPr
               weight: 'bold',
               size: 11,
             },
-            textStrokeColor: 'rgba(15, 23, 42, 0.72)',
+            textStrokeColor: 'rgba(15, 23, 42, 0.8)',
             textStrokeWidth: 2,
             anchor: 'center',
             align: 'center',
@@ -201,7 +219,7 @@ export function PatternPieChart({ labels, counts, ariaLabel }: PatternPieChartPr
         chartRef.current = null;
       }
     };
-  }, [labels, counts]);
+  }, [labels, counts, theme, unitLabel]);
 
   return (
     <div className="relative w-full h-[290px]">

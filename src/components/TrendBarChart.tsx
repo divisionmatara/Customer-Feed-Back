@@ -7,8 +7,10 @@ import {
   LinearScale,
   Tooltip,
 } from 'chart.js';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
+import { ThemeMode } from '../types/feedback';
 
-Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
+Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, ChartDataLabels);
 
 interface TrendBarChartProps {
   labels: string[];
@@ -16,14 +18,16 @@ interface TrendBarChartProps {
   datasetLabel: string;
   barColor?: string;
   ariaLabel: string;
+  theme?: ThemeMode;
 }
 
 export function TrendBarChart({
   labels,
   values,
   datasetLabel,
-  barColor = '#1E40AF',
+  barColor = '#0284C7',
   ariaLabel,
+  theme = 'light',
 }: TrendBarChartProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartRef = useRef<Chart | null>(null);
@@ -39,6 +43,11 @@ export function TrendBarChart({
       chartRef.current = null;
     }
 
+    const isDark = theme === 'dark';
+    const labelColor = isDark ? '#E2E8F0' : '#334155';
+    const tickColor = isDark ? '#94A3B8' : '#475569';
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(15, 23, 42, 0.08)';
+
     chartRef.current = new Chart(ctx, {
       type: 'bar',
       data: {
@@ -49,7 +58,7 @@ export function TrendBarChart({
             data: values,
             backgroundColor: barColor,
             borderRadius: 6,
-            maxBarThickness: 40,
+            maxBarThickness: 38,
           },
         ],
       },
@@ -57,20 +66,24 @@ export function TrendBarChart({
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
+        layout: {
+          padding: { top: 20 },
+        },
         plugins: {
           legend: { display: false },
           datalabels: {
             display(context) {
-              const values = context.dataset.data as number[];
-              return Number(values[context.dataIndex] || 0) > 0;
+              const vals = context.dataset.data as number[];
+              return Number(vals[context.dataIndex] || 0) > 0;
             },
             anchor: 'end',
             align: 'top',
             offset: 2,
-            color: '#334155',
+            color: labelColor,
             font: {
               size: 11,
               weight: 'bold',
+              family: 'JetBrains Mono, monospace',
             },
           },
         },
@@ -78,19 +91,22 @@ export function TrendBarChart({
           x: {
             grid: { display: false },
             ticks: {
-              color: '#475569',
-              font: { size: 11, family: 'Plus Jakarta Sans, Noto Sans Sinhala, sans-serif' },
+              color: tickColor,
+              font: {
+                size: 11,
+                family: 'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
+              },
             },
           },
           y: {
             beginAtZero: true,
             ticks: {
               precision: 0,
-              color: '#64748B',
-              font: { size: 11 },
+              color: tickColor,
+              font: { size: 11, family: 'JetBrains Mono, monospace' },
             },
             grid: {
-              color: '#E2E8F0',
+              color: gridColor,
             },
           },
         },
@@ -103,7 +119,7 @@ export function TrendBarChart({
         chartRef.current = null;
       }
     };
-  }, [labels, values, datasetLabel, barColor]);
+  }, [labels, values, datasetLabel, barColor, theme]);
 
   return (
     <div className="relative w-full h-[260px]">

@@ -1,9 +1,22 @@
-import { RATING_LABELS, RATING_SCORE_MAP } from '../constants/gasCode';
-import { DashboardData, DataSourceMode, FeedbackFormPayload, FeedbackRecord } from '../types/feedback';
+import {
+  BRANCH_OPTIONS,
+  RATING_LABELS,
+  RATING_SCORE_MAP,
+  TASK_OPTIONS,
+} from '../constants/gasCode';
+import {
+  AuthSession,
+  DashboardData,
+  DataSourceMode,
+  FeedbackFormPayload,
+  FeedbackRecord,
+  FormCatalog,
+} from '../types/feedback';
 
 const STORAGE_GAS_URL_KEY = 'mfg_gas_webapp_url';
 const STORAGE_PREVIEW_RECORDS_KEY = 'mfg_preview_feedback_records';
 const STORAGE_CSV_RECORDS_KEY = 'mfg_csv_feedback_records';
+const STORAGE_FORM_CATALOG_KEY = 'mfg_form_catalog_v1';
 
 // Sample preview records reflecting Matara Four Gravets structure (anonymized contacts)
 const INITIAL_PREVIEW_RECORDS: FeedbackRecord[] = [
@@ -232,12 +245,136 @@ function normalizeText(value: string): string {
   return value.trim();
 }
 
+function sanitizeList(items: unknown, fallback: readonly string[]): string[] {
+  if (!Array.isArray(items)) return [...fallback];
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const item of items) {
+    const val = String(item || '').trim().slice(0, 120);
+    if (val && !seen.has(val) && cleaned.length < 100) {
+      seen.add(val);
+      cleaned.push(val);
+    }
+  }
+  return cleaned.length > 0 ? cleaned : [...fallback];
+}
+
+export function getDefaultFormCatalog(): FormCatalog {
+  return {
+    branches: [...BRANCH_OPTIONS],
+    tasks: [...TASK_OPTIONS],
+  };
+}
+
+export function getStoredFormCatalog(): FormCatalog {
+  try {
+    const raw = localStorage.getItem(STORAGE_FORM_CATALOG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<FormCatalog>;
+      return {
+        branches: sanitizeList(parsed.branches, BRANCH_OPTIONS),
+        tasks: sanitizeList(parsed.tasks, TASK_OPTIONS),
+      };
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return getDefaultFormCatalog();
+}
+
+function storeFormCatalogLocally(catalog: FormCatalog): FormCatalog {
+  const clean: FormCatalog = {
+    branches: sanitizeList(catalog.branches, BRANCH_OPTIONS),
+    tasks: sanitizeList(catalog.tasks, TASK_OPTIONS),
+  };
+  try {
+    localStorage.setItem(STORAGE_FORM_CATALOG_KEY, JSON.stringify(clean));
+  } catch {
+    // Ignore storage write errors
+  }
+  return clean;
+}
+
+export async function fetchFormCatalog(): Promise<FormCatalog> {
+  const localCatalog = getStoredFormCatalog();
+  const activeUrl = getActiveGasUrl();
+  if (!activeUrl) return localCatalog;
+
+  try {
+    const response = await fetch(activeUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'getOptions' }),
+      redirect: 'follow',
+    });
+    const text = await response.text();
+    const parsed = JSON.parse(text) as { ok?: boolean; data?: Partial<FormCatalog> };
+    if (parsed.ok && parsed.data && Array.isArray(parsed.data.branches) && Array.isArray(parsed.data.tasks)) {
+      return storeFormCatalogLocally({
+        branches: parsed.data.branches,
+        tasks: parsed.data.tasks,
+      });
+    }
+  } catch {
+    // Fallback silently to local cached catalog if GAS hasn't been redeployed yet
+  }
+  return localCatalog;
+}
+
+export async function saveFormCatalog(
+  catalog: FormCatalog,
+  authToken?: string
+): Promise<{ savedRemote: boolean; catalog: FormCatalog }> {
+  const clean = storeFormCatalogLocally(catalog);
+  const activeUrl = getActiveGasUrl();
+
+  if (activeUrl && authToken) {
+    try {
+      const response = await fetch(activeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveOptions',
+          token: authToken,
+          branches: clean.branches,
+          tasks: clean.tasks,
+        }),
+        redirect: 'follow',
+      });
+      const text = await response.text();
+      const parsed = JSON.parse(text) as {
+        ok?: boolean;
+        data?: Partial<FormCatalog>;
+        error?: string;
+      };
+      if (parsed.ok && parsed.data) {
+        const synced = storeFormCatalogLocally({
+          branches: parsed.data.branches || clean.branches,
+          tasks: parsed.data.tasks || clean.tasks,
+        });
+        return { savedRemote: true, catalog: synced };
+      }
+      if (parsed.error && parsed.error.includes('UNAUTHORIZED')) {
+        throw new Error(parsed.error);
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('UNAUTHORIZED')) {
+        throw err;
+      }
+      // If remote GAS script is an older version without saveOptions, preserve local save & notify
+    }
+  }
+
+  return { savedRemote: false, catalog: clean };
+}
+
 export function computeDashboardFromRecords(
   allRecords: FeedbackRecord[],
   year: string = 'all',
   month: string = 'all'
 ): DashboardData {
   const filtered = allRecords.filter((rec) => {
+    if (year === 'all' && month === 'all') return true;
     if (!rec.dateOnly) return false;
     const y = rec.dateOnly.slice(0, 4);
     const m = String(Number(rec.dateOnly.slice(5, 7)));
@@ -328,19 +465,131 @@ export async function testGasConnection(url: string): Promise<{
   };
 }
 
+export async function requestDashboardOtp(email: string): Promise<{
+  sent: boolean;
+  expiresInSeconds: number;
+  message: string;
+}> {
+  const activeUrl = getActiveGasUrl();
+  if (!activeUrl) {
+    throw new Error(
+      'Email OTP යැවීම සඳහා Google Apps Script Web App URL එක සම්බන්ධ කර තිබිය යුතුය.'
+    );
+  }
+
+  const response = await fetch(activeUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'requestOtp',
+      email: email.trim(),
+    }),
+    redirect: 'follow',
+  });
+
+  const text = await response.text();
+  let parsed: {
+    ok?: boolean;
+    data?: { sent: boolean; expiresInSeconds: number; message: string };
+    error?: string;
+  };
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error(
+      'Apps Script වෙතින් JSON ප්‍රතිචාරයක් නොලැබුණි. නව Code.gs Deploy කර "Who has access: Anyone" සකසා ඇත්දැයි පරීක්ෂා කරන්න.'
+    );
+  }
+
+  if (!parsed.ok || !parsed.data) {
+    throw new Error(parsed.error || 'OTP කේතය යැවීමේදී දෝෂයක් ඇති විය.');
+  }
+
+  return parsed.data;
+}
+
+export async function verifyDashboardOtp(
+  email: string,
+  otp: string
+): Promise<AuthSession> {
+  const activeUrl = getActiveGasUrl();
+  if (!activeUrl) {
+    throw new Error(
+      'Email OTP තහවුරු කිරීම සඳහා Google Apps Script Web App URL එක සම්බන්ධ කර තිබිය යුතුය.'
+    );
+  }
+
+  const response = await fetch(activeUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'verifyOtp',
+      email: email.trim(),
+      otp: otp.trim(),
+    }),
+    redirect: 'follow',
+  });
+
+  const text = await response.text();
+  let parsed: {
+    ok?: boolean;
+    data?: { token: string; email: string; expiresInSeconds: number };
+    error?: string;
+  };
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error(
+      'Apps Script වෙතින් JSON ප්‍රතිචාරයක් නොලැබුණි. නව Code.gs Deploy කර ඇත්දැයි පරීක්ෂා කරන්න.'
+    );
+  }
+
+  if (!parsed.ok || !parsed.data?.token) {
+    throw new Error(parsed.error || 'OTP තහවුරු කිරීම අසාර්ථක විය.');
+  }
+
+  return {
+    token: parsed.data.token,
+    email: parsed.data.email,
+    expiresAt: Date.now() + Number(parsed.data.expiresInSeconds || 21600) * 1000,
+  };
+}
+
+export async function logoutDashboardSession(token: string): Promise<void> {
+  const activeUrl = getActiveGasUrl();
+  if (!activeUrl || !token) return;
+  try {
+    await fetch(activeUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'logout', token }),
+      redirect: 'follow',
+    });
+  } catch {
+    // Best-effort server session invalidation
+  }
+}
+
 export async function fetchDashboardData(
   year: string = 'all',
-  month: string = 'all'
+  month: string = 'all',
+  authToken?: string
 ): Promise<{ data: DashboardData; mode: DataSourceMode }> {
   const activeUrl = getActiveGasUrl();
 
   if (activeUrl) {
-    const separator = activeUrl.includes('?') ? '&' : '?';
-    const endpoint = `${activeUrl}${separator}action=dashboard&year=${encodeURIComponent(
-      year
-    )}&month=${encodeURIComponent(month)}`;
-
-    const response = await fetch(endpoint, { method: 'GET', redirect: 'follow' });
+    // Send session token in POST body (text/plain for CORS) rather than URL query string
+    const response = await fetch(activeUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'dashboard',
+        year,
+        month,
+        token: authToken || '',
+      }),
+      redirect: 'follow',
+    });
     const text = await response.text();
 
     let parsed: { ok?: boolean; data?: DashboardData; error?: string };
@@ -354,6 +603,10 @@ export async function fetchDashboardData(
 
     if (!parsed.ok || !parsed.data) {
       throw new Error(parsed.error || 'Google Sheet දත්ත ලබා ගැනීමේ දෝෂයකි.');
+    }
+
+    if (parsed.data.catalog) {
+      storeFormCatalogLocally(parsed.data.catalog);
     }
 
     return { data: parsed.data, mode: 'live' };

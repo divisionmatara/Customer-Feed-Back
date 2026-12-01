@@ -13,6 +13,11 @@ export interface FeedbackRecord {
   contactNumber: string;
 }
 
+export interface FormCatalog {
+  branches: string[];
+  tasks: string[];
+}
+
 export interface DashboardData {
   records: FeedbackRecord[];
   branches: string[];
@@ -21,6 +26,7 @@ export interface DashboardData {
   total: number;
   averageQuality: number;
   averageStaff: number;
+  catalog?: FormCatalog;
 }
 
 export interface FeedbackFormPayload {
@@ -35,8 +41,18 @@ export interface FeedbackFormPayload {
   suggestions: string;
 }
 
+export interface AuthSession {
+  token: string;
+  email: string;
+  expiresAt: number;
+}
+
 export type DataSourceMode = 'live' | 'csv' | 'preview';
 
-export type AppView = 'feedback' | 'dashboard' | 'setup';
+export type AppView = 'portal' | 'feedback' | 'qr' | 'dashboard' | 'setup';
 
 export type PrintMode = 'full' | 'charts' | 'details';
+
+export type LanguageCode = 'si' | 'en' | 'ta';
+
+export type ThemeMode = 'light' | 'dark';
