@@ -1,0 +1,1523 @@
+
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Customer Satisfaction Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, "Noto Sans Sinhala", sans-serif;
+      background: #f3f6fb;
+      color: #1f2937;
+    }
+
+    .page-header {
+      background: #153e75;
+      color: white;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .page-header h1 {
+      font-size: 25px;
+      margin: 0 0 8px;
+    }
+
+    .page-header p {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .filters,
+    .summary-grid,
+    .panel {
+      background: white;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    }
+
+    .filters {
+      display: flex;
+      align-items: end;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .filter-item {
+      min-width: 150px;
+      flex: 1;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 7px;
+      font-size: 14px;
+    }
+
+    select,
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 14px;
+      background: white;
+    }
+
+    button {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+      background: #1769aa;
+      color: white;
+    }
+
+    button:hover {
+      opacity: .9;
+    }
+
+    .btn-secondary {
+      background: #475569;
+    }
+
+    .btn-green {
+      background: #18794e;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 14px;
+      padding: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .summary-card {
+      background: white;
+      padding: 18px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.05);
+      border-left: 5px solid #1769aa;
+    }
+
+    .summary-card .label {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 10px;
+    }
+
+    .summary-card .value {
+      font-size: 27px;
+      font-weight: bold;
+      color: #153e75;
+      overflow-wrap: anywhere;
+    }
+
+    .section-title {
+      margin: 0 0 15px;
+      font-size: 20px;
+      color: #153e75;
+    }
+
+    .chart-section {
+      margin-bottom: 25px;
+    }
+
+    .chart-section h3 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      color: #153e75;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .chart-card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px;
+      min-width: 0;
+      break-inside: avoid;
+    }
+
+    .chart-card h4 {
+      font-size: 16px;
+      margin: 0 0 6px;
+      color: #153e75;
+      line-height: 1.5;
+    }
+
+    .branch-total {
+      font-size: 13px;
+      font-weight: bold;
+      color: #334155;
+      margin: 0 0 10px;
+    }
+
+    .branch-summary {
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 12px;
+      line-height: 1.7;
+      background: #f8fafc;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px dashed #cbd5e1;
+      padding: 3px 0;
+    }
+
+    .summary-line:last-child {
+      border-bottom: none;
+    }
+
+    .summary-name {
+      overflow-wrap: anywhere;
+    }
+
+    .summary-value {
+      white-space: nowrap;
+      font-weight: bold;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 300px;
+    }
+
+    .chart-footnote {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 8px;
+    }
+
+    .table-top {
+      display: flex;
+      align-items: end;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: white;
+    }
+
+    th,
+    td {
+      padding: 10px;
+      border: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      background: #eaf1f9;
+      color: #153e75;
+    }
+
+    .status {
+      padding: 12px;
+      border-radius: 8px;
+      background: #eaf4ff;
+      color: #153e75;
+      margin-bottom: 15px;
+      display: none;
+      white-space: pre-wrap;
+    }
+
+    .error {
+      background: #fff1f2;
+      color: #9f1239;
+    }
+
+    .empty {
+      padding: 20px;
+      color: #64748b;
+      text-align: center;
+      background: #f8fafc;
+      border-radius: 8px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .muted {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    @media (max-width: 900px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 10px;
+      }
+
+      .page-header h1 {
+        font-size: 20px;
+      }
+
+      .summary-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .summary-card {
+        padding: 12px;
+      }
+
+      .summary-card .value {
+        font-size: 22px;
+      }
+
+      .chart-wrap {
+        height: 270px;
+      }
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+
+      body {
+        background: white;
+        padding: 0;
+        color: #111827;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print,
+      .filters,
+      .actions,
+      .table-top,
+      #statusMessage {
+        display: none !important;
+      }
+
+      .page-header {
+        background: #153e75 !important;
+        color: white !important;
+        border-radius: 0;
+        margin-bottom: 10px;
+        padding: 14px;
+      }
+
+      .page-header h1 {
+        font-size: 19px;
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .summary-card {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        padding: 10px;
+      }
+
+      .summary-card .value {
+        font-size: 20px;
+      }
+
+      .panel {
+        box-shadow: none;
+        padding: 8px;
+        margin-bottom: 12px;
+      }
+
+      .chart-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .chart-card {
+        border: 1px solid #94a3b8;
+        padding: 10px;
+        break-inside: avoid;
+      }
+
+      .chart-wrap {
+        height: 245px;
+      }
+
+      .branch-summary {
+        background: white !important;
+      }
+
+      table {
+        font-size: 10px;
+      }
+
+      th,
+      td {
+        padding: 5px;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .chart-section {
+        break-inside: auto;
+      }
+
+      .chart-section h3 {
+        break-after: avoid;
+      }
+    }
+
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="page-header">
+    <h1><?= appTitle ?></h1>
+    <p>පාරිභෝගික ප්‍රතිචාර විශ්ලේෂණය සහ වාර්තා</p>
+  </header>
+
+  <div id="statusMessage" class="status"></div>
+
+  <section class="filters no-print">
+    <div class="filter-item">
+      <label for="yearFilter">වර්ෂය</label>
+      <select id="yearFilter">
+        <option value="all">සියලු වර්ෂ</option>
+      </select>
+    </div>
+
+    <div class="filter-item">
+      <label for="monthFilter">මාසය</label>
+      <select id="monthFilter">
+        <option value="all">සියලු මාස</option>
+        <option value="1">ජනවාරි</option>
+        <option value="2">පෙබරවාරි</option>
+        <option value="3">මාර්තු</option>
+        <option value="4">අප්‍රේල්</option>
+        <option value="5">මැයි</option>
+        <option value="6">ජූනි</option>
+        <option value="7">ජූලි</option>
+        <option value="8">අගෝස්තු</option>
+        <option value="9">සැප්තැම්බර්</option>
+        <option value="10">ඔක්තෝබර්</option>
+        <option value="11">නොවැම්බර්</option>
+        <option value="12">දෙසැම්බර්</option>
+      </select>
+    </div>
+
+    <button type="button" onclick="loadDashboard()">දත්ත පෙන්වන්න</button>
+    <button type="button" class="btn-secondary" onclick="resetFilters()">සියල්ල පෙන්වන්න</button>
+  </section>
+
+  <section class="summary-grid">
+    <div class="summary-card">
+      <div class="label">මුළු ප්‍රතිචාර සංඛ්‍යාව</div>
+      <div class="value" id="totalCount">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">සේවා ගුණාත්මකභාවයේ සාමාන්‍යය</div>
+      <div class="value" id="averageQuality">0.00 / 5</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">කාර්ය මණ්ඩල හැසිරීමේ සාමාන්‍යය</div>
+      <div class="value" id="averageStaff">0.00 / 5</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">ප්‍රතිචාර ලැබුණු ශාඛා</div>
+      <div class="value" id="branchCount">0</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">ශාඛා අනුව සේවා ඇගයීම්</h2>
+    <p class="muted">
+      Pie chart එකේ pattern/කොටස මත ප්‍රතිශතය දක්වා ඇත.
+      පහත විස්තරයෙන් එක් එක් ඇගයීමේ ප්‍රතිචාර සංඛ්‍යාව සහ ප්‍රතිශතය බලන්න.
+    </p>
+
+    <div id="qualityCharts"></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">ශාඛා අනුව කාර්ය මණ්ඩල හැසිරීම් ඇගයීම්</h2>
+    <p class="muted">
+      එක් එක් ශාඛාවේ කාර්ය මණ්ඩල හැසිරීම පිළිබඳ ප්‍රතිචාර සංඛ්‍යාව,
+      Pie chart ප්‍රතිශත සහ pattern මෙහි දැක්වේ.
+    </p>
+
+    <div id="staffCharts"></div>
+  </section>
+
+  <section class="panel no-print">
+    <h2 class="section-title">වාර්තා මුද්‍රණය</h2>
+    <div class="actions">
+      <button type="button" onclick="printChartReport()">කළමනාකරණ PDF වාර්තාව</button>
+      <button type="button" class="btn-green" onclick="printFeedbackDetails()">ප්‍රතිචාර විස්තර Print කරන්න</button>
+      <button type="button" class="btn-secondary" onclick="window.print()">සම්පූර්ණ වාර්තාව Print / PDF</button>
+    </div>
+    <p class="muted">
+      Chart වාර්තාවේ pattern, Pie chart තුළ ඇති ප්‍රතිශත සහ ශාඛා අනුව
+      ප්‍රතිචාර සංඛ්‍යා ඇතුළත් වේ.
+    </p>
+  </section>
+
+
+  <section class="panel">
+    <h2 class="section-title">ශාඛා කාර්යසාධන ශ්‍රේණිගත කිරීම</h2>
+    <p class="muted">සේවා ගුණාත්මකභාවය සහ කාර්ය මණ්ඩල හැසිරීමේ සාමාන්‍ය ලකුණු මත පදනම් වේ.</p>
+    <div class="table-wrap"><table><thead><tr><th>ස්ථානය</th><th>ශාඛාව</th><th>සේවා සාමාන්‍යය</th><th>හැසිරීම් සාමාන්‍යය</th><th>ප්‍රතිචාර</th></tr></thead><tbody id="rankingBody"></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h2 class="section-title">අඩු ඇගයීම් සඳහා සඳහන් කළ හේතු</h2>
+    <p class="muted">“අඩුයි” සහ “ඉතා අඩුයි” ලෙස සේවා ගුණාත්මකභාවය ඇගයූ ප්‍රතිචාරවල සඳහන් හේතු.</p>
+    <div id="reasonAnalysis"></div>
+  </section>
+  <section class="panel">
+    <h2 class="section-title">මාසික ප්‍රතිචාර සංසන්දනය</h2>
+    <div class="chart-wrap"><canvas id="monthlyTrend"></canvas></div>
+  </section>
+  <section class="panel">
+    <h2 class="section-title">වාර්ෂික ප්‍රතිචාර සංසන්දනය</h2>
+    <div class="chart-wrap"><canvas id="annualTrend"></canvas></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">ප්‍රතිචාර විස්තර</h2>
+
+    <div class="table-top no-print">
+      <div class="search-box">
+        <label for="searchInput">ප්‍රතිචාර සොයන්න</label>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="ශාඛාව, ඇගයීම, නම හෝ දිනය අනුව සොයන්න..."
+          oninput="renderTable()">
+      </div>
+
+      <button type="button" class="btn-green" onclick="printFeedbackDetails()">වගුව Print කරන්න</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="feedbackTable">
+        <thead>
+          <tr>
+            <th>අංකය</th>
+            <th>දිනය / වේලාව</th>
+            <th>ශාඛාව</th>
+            <th>කාර්යය</th>
+            <th>පැමිණි වාර ගණන</th>
+            <th>සේවා ඇගයීම</th>
+            <th>අඩු ඇගයීමට හේතුව</th>
+            <th>කාර්ය මණ්ඩල හැසිරීම</th>
+            <th>යෝජනා</th>
+            <th>නම</th>
+            <th>දුරකථන අංකය</th>
+          </tr>
+        </thead>
+        <tbody id="feedbackTableBody"></tbody>
+      </table>
+    </div>
+
+    <p id="tableCount" class="muted"></p>
+  </section>
+
+<script>
+  Chart.register(ChartDataLabels);
+
+  const RATING_COLORS = [
+    '#2563eb',
+    '#16a34a',
+    '#f59e0b',
+    '#ea580c',
+    '#dc2626',
+    '#64748b'
+  ];
+
+  const PATTERN_TYPES = [
+    'diagonal',
+    'dots',
+    'crosshatch',
+    'horizontal',
+    'zigzag',
+    'grid'
+  ];
+
+  let dashboardData = {
+    records: [],
+    branches: [],
+    ratingLabels: [],
+    total: 0,
+    averageQuality: 0,
+    averageStaff: 0
+  };
+
+  let activeCharts = [];
+  let isLoading = false;
+
+  function showStatus(message, isError) {
+    const box = document.getElementById('statusMessage');
+    box.textContent = message;
+    box.className = 'status' + (isError ? ' error' : '');
+    box.style.display = 'block';
+  }
+
+  function hideStatus() {
+    document.getElementById('statusMessage').style.display = 'none';
+  }
+
+  function loadDashboard() {
+    if (isLoading) return;
+    isLoading = true;
+
+    showStatus('දත්ත ලබා ගනිමින් පවතී...', false);
+
+    const year = document.getElementById('yearFilter').value;
+    const month = document.getElementById('monthFilter').value;
+
+    google.script.run
+      .withSuccessHandler(function(data) {
+        isLoading = false;
+        dashboardData = data || {
+          records: [],
+          branches: [],
+          ratingLabels: [],
+          total: 0,
+          averageQuality: 0,
+          averageStaff: 0
+        };
+
+        populateYears();
+        updateSummary();
+        renderAllCharts();
+        renderTable();
+        renderManagementAnalytics();
+        hideStatus();
+      })
+      .withFailureHandler(function(error) {
+        isLoading = false;
+        showStatus(
+          'දත්ත ලබා ගැනීමේ දෝෂයක් ඇති විය.\n' +
+          (error && error.message ? error.message : String(error)),
+          true
+        );
+      })
+      .getDashboardData(year, month);
+  }
+
+  function resetFilters() {
+    document.getElementById('yearFilter').value = 'all';
+    document.getElementById('monthFilter').value = 'all';
+    document.getElementById('searchInput').value = '';
+    loadDashboard();
+  }
+
+  function populateYears() {
+    const select = document.getElementById('yearFilter');
+    const current = select.value || 'all';
+    const years = new Set();
+
+    (dashboardData.records || []).forEach(function(record) {
+      if (record.dateOnly) {
+        years.add(record.dateOnly.substring(0, 4));
+      }
+    });
+
+    const sortedYears = Array.from(years).sort(function(a, b) {
+      return Number(b) - Number(a);
+    });
+
+    select.innerHTML = '';
+
+    const allOption = document.createElement('option');
+    allOption.value = 'all';
+    allOption.textContent = 'සියලු වර්ෂ';
+    select.appendChild(allOption);
+
+    sortedYears.forEach(function(year) {
+      const option = document.createElement('option');
+      option.value = year;
+      option.textContent = year;
+      select.appendChild(option);
+    });
+
+    if (Array.from(select.options).some(function(option) {
+      return option.value === current;
+    })) {
+      select.value = current;
+    } else {
+      select.value = 'all';
+    }
+  }
+
+  function updateSummary() {
+    document.getElementById('totalCount').textContent =
+      Number(dashboardData.total || 0).toLocaleString('en-US');
+
+    document.getElementById('averageQuality').textContent =
+      Number(dashboardData.averageQuality || 0).toFixed(2) + ' / 5';
+
+    document.getElementById('averageStaff').textContent =
+      Number(dashboardData.averageStaff || 0).toFixed(2) + ' / 5';
+
+    document.getElementById('branchCount').textContent =
+      (dashboardData.branches || []).length.toLocaleString('en-US');
+  }
+
+  function destroyCharts() {
+    activeCharts.forEach(function(chart) {
+      try {
+        chart.destroy();
+      } catch (error) {}
+    });
+
+    activeCharts = [];
+  }
+
+  function renderAllCharts() {
+    destroyCharts();
+
+    renderCharts(
+      'qualityCharts',
+      dashboardData.branches || [],
+      dashboardData.records || [],
+      'quality',
+      'සේවා ගුණාත්මකභාවය'
+    );
+
+    renderCharts(
+      'staffCharts',
+      dashboardData.branches || [],
+      dashboardData.records || [],
+      'staff',
+      'කාර්ය මණ්ඩල හැසිරීම'
+    );
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function getPatternCanvas(type, baseColor) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 18;
+    canvas.height = 18;
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(0, 0, 18, 18);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 2;
+
+    if (type === 'diagonal') {
+      ctx.beginPath();
+      ctx.moveTo(-4, 18);
+      ctx.lineTo(18, -4);
+      ctx.moveTo(5, 22);
+      ctx.lineTo(22, 5);
+      ctx.stroke();
+    } else if (type === 'dots') {
+      ctx.beginPath();
+      ctx.arc(5, 5, 2, 0, Math.PI * 2);
+      ctx.arc(14, 14, 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (type === 'crosshatch') {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(18, 18);
+      ctx.moveTo(18, 0);
+      ctx.lineTo(0, 18);
+      ctx.stroke();
+    } else if (type === 'horizontal') {
+      ctx.beginPath();
+      ctx.moveTo(0, 5);
+      ctx.lineTo(18, 5);
+      ctx.moveTo(0, 13);
+      ctx.lineTo(18, 13);
+      ctx.stroke();
+    } else if (type === 'zigzag') {
+      ctx.beginPath();
+      ctx.moveTo(0, 5);
+      ctx.lineTo(5, 10);
+      ctx.lineTo(10, 5);
+      ctx.lineTo(15, 10);
+      ctx.lineTo(18, 7);
+      ctx.stroke();
+    } else if (type === 'grid') {
+      ctx.beginPath();
+      ctx.moveTo(6, 0);
+      ctx.lineTo(6, 18);
+      ctx.moveTo(14, 0);
+      ctx.lineTo(14, 18);
+      ctx.moveTo(0, 6);
+      ctx.lineTo(18, 6);
+      ctx.moveTo(0, 14);
+      ctx.lineTo(18, 14);
+      ctx.stroke();
+    }
+
+    return ctx.createPattern(canvas, 'repeat');
+  }
+
+  function getCounts(records, field, labels) {
+    const counts = labels.map(function() {
+      return 0;
+    });
+
+    let total = 0;
+
+    records.forEach(function(record) {
+      const value = record[field] || 'ඇගයීමක් නැත';
+      const index = labels.indexOf(value);
+
+      if (index >= 0) {
+        counts[index]++;
+        total++;
+      }
+    });
+
+    return {
+      counts: counts,
+      total: total
+    };
+  }
+
+  function renderCharts(containerId, branches, records, field, heading) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    if (!branches.length || !records.length) {
+      container.innerHTML =
+        '<div class="empty">තෝරාගත් කාලසීමාව සඳහා දත්ත නොමැත.</div>';
+      return;
+    }
+
+    const ratingLabels = (field === 'staff'
+      ? (dashboardData.staffRatingLabels || [])
+      : (dashboardData.ratingLabels || [])).slice();
+
+    // ඇගයීමක් නැති ප්‍රතිචාරද ගණනයට ඇතුළත් කරයි.
+    const labels = ratingLabels.concat(['ඇගයීමක් නැත']);
+
+    const section = document.createElement('div');
+    section.className = 'chart-section';
+
+    const sectionTitle = document.createElement('h3');
+    sectionTitle.textContent = heading;
+    section.appendChild(sectionTitle);
+
+    const grid = document.createElement('div');
+    grid.className = 'chart-grid';
+
+    branches.forEach(function(branch, branchIndex) {
+      const branchRecords = records.filter(function(record) {
+        return record.branch === branch;
+      });
+
+      if (!branchRecords.length) return;
+
+      const result = getCounts(branchRecords, field, labels);
+      const counts = result.counts;
+      const total = result.total;
+
+      const card = document.createElement('div');
+      card.className = 'chart-card';
+
+      const title = document.createElement('h4');
+      title.textContent = branch;
+      card.appendChild(title);
+
+      const totalLine = document.createElement('div');
+      totalLine.className = 'branch-total';
+      totalLine.textContent =
+        'මුළු ප්‍රතිචාර සංඛ්‍යාව: ' + total.toLocaleString('en-US');
+      card.appendChild(totalLine);
+
+      // ශාඛාවේ නමට යටින් එක් එක් ඇගයීමේ සංඛ්‍යාව සහ ප්‍රතිශතය.
+      const summary = document.createElement('div');
+      summary.className = 'branch-summary';
+
+      labels.forEach(function(label, index) {
+        const count = counts[index] || 0;
+        const percent = total > 0 ? (count / total * 100) : 0;
+        const color = RATING_COLORS[index % RATING_COLORS.length];
+
+        const line = document.createElement('div');
+        line.className = 'summary-line';
+
+        const name = document.createElement('span');
+        name.className = 'summary-name';
+        name.innerHTML =
+          '<span style="color:' + color + ';font-weight:bold;">●</span> ' +
+          escapeHtml(label);
+
+        const value = document.createElement('span');
+        value.className = 'summary-value';
+        value.textContent =
+          count.toLocaleString('en-US') + ' (' + percent.toFixed(1) + '%)';
+
+        line.appendChild(name);
+        line.appendChild(value);
+        summary.appendChild(line);
+      });
+
+      card.appendChild(summary);
+
+      const chartWrap = document.createElement('div');
+      chartWrap.className = 'chart-wrap';
+
+      const canvas = document.createElement('canvas');
+      canvas.setAttribute('aria-label', branch + ' ' + heading);
+      chartWrap.appendChild(canvas);
+      card.appendChild(chartWrap);
+
+      const footnote = document.createElement('div');
+      footnote.className = 'chart-footnote';
+      footnote.textContent =
+        'Pattern/වර්ණය: ඇගයීම වෙන්කර හඳුනාගැනීමටයි. ' +
+        'Pie chart මත ප්‍රතිශතය පෙන්වයි.';
+      card.appendChild(footnote);
+
+      grid.appendChild(card);
+
+      const patternFills = labels.map(function(label, index) {
+        return getPatternCanvas(
+          PATTERN_TYPES[index % PATTERN_TYPES.length],
+          RATING_COLORS[index % RATING_COLORS.length]
+        );
+      });
+
+      const chart = new Chart(canvas.getContext('2d'), {
+        type: 'pie',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: counts,
+            backgroundColor: patternFills,
+            borderColor: '#ffffff',
+            borderWidth: 2,
+            hoverOffset: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          layout: {
+            padding: {
+              top: 12,
+              bottom: 12,
+              left: 8,
+              right: 8
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                padding: 12,
+                boxWidth: 18,
+                boxHeight: 14,
+                font: {
+                  size: 11
+                },
+                generateLabels: function(chart) {
+                  const dataset = chart.data.datasets[0];
+                  const values = dataset.data;
+                  const sum = values.reduce(function(acc, value) {
+                    return acc + Number(value || 0);
+                  }, 0);
+
+                  return chart.data.labels.map(function(label, index) {
+                    const count = Number(values[index] || 0);
+                    const percent = sum > 0
+                      ? (count / sum * 100).toFixed(1)
+                      : '0.0';
+
+                    return {
+                      text: label + ' — ' + count + ' (' + percent + '%)',
+                      fillStyle: dataset.backgroundColor[index],
+                      strokeStyle: '#64748b',
+                      lineWidth: 1,
+                      hidden: !chart.getDataVisibility(index),
+                      index: index
+                    };
+                  });
+                }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const values = context.dataset.data;
+                  const sum = values.reduce(function(acc, value) {
+                    return acc + Number(value || 0);
+                  }, 0);
+
+                  const count = Number(context.raw || 0);
+                  const percent = sum > 0
+                    ? (count / sum * 100).toFixed(1)
+                    : '0.0';
+
+                  return context.label + ': ' +
+                    count.toLocaleString('en-US') +
+                    ' ප්‍රතිචාර (' + percent + '%)';
+                }
+              }
+            },
+            datalabels: {
+              display: function(context) {
+                const values = context.dataset.data;
+                const total = values.reduce(function(sum, value) {
+                  return sum + Number(value || 0);
+                }, 0);
+
+                return Number(context.raw || 0) > 0 && total > 0;
+              },
+              formatter: function(value, context) {
+                const values = context.dataset.data;
+                const total = values.reduce(function(sum, item) {
+                  return sum + Number(item || 0);
+                }, 0);
+
+                if (!total) return '';
+
+                return (Number(value) / total * 100).toFixed(1) + '%';
+              },
+              color: '#ffffff',
+              font: {
+                weight: 'bold',
+                size: 12
+              },
+              textStrokeColor: 'rgba(0,0,0,0.65)',
+              textStrokeWidth: 2,
+              textShadowBlur: 0,
+              anchor: 'center',
+              align: 'center',
+              clamp: true
+            }
+          }
+        }
+      });
+
+      activeCharts.push(chart);
+    });
+
+    section.appendChild(grid);
+    container.appendChild(section);
+  }
+
+
+  let trendCharts = [];
+
+  function scoreOf(label) {
+    const map = {'ඉතා හොඳයි':5, 'හොඳයි':4, 'සාමාන්‍යයි':3, 'අඩුයි':2, 'ඉතා අඩුයි':1};
+    return map[label] || 0;
+  }
+
+  function meanScore(records, field) {
+    const vals = records.map(r => scoreOf(r[field])).filter(v => v > 0);
+    return vals.length ? vals.reduce((a,b) => a+b, 0) / vals.length : 0;
+  }
+
+  function renderManagementAnalytics() {
+    const records = dashboardData.records || [];
+    const branches = dashboardData.branches || [];
+    const ranking = branches.map(branch => {
+      const list = records.filter(r => r.branch === branch);
+      return {branch, quality:meanScore(list,'quality'), staff:meanScore(list,'staff'), count:list.length};
+    }).sort((a,b) => b.quality-a.quality || b.staff-a.staff || b.count-a.count);
+
+    const body = document.getElementById('rankingBody');
+    body.innerHTML = '';
+    if (!ranking.length) {
+      body.innerHTML = '<tr><td colspan="5">දත්ත නොමැත.</td></tr>';
+    } else {
+      ranking.forEach((r,i) => {
+        const tr = document.createElement('tr');
+        [i+1, r.branch, r.quality.toFixed(2)+'/5', r.staff.toFixed(2)+'/5', r.count]
+          .forEach(v => { const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); });
+        body.appendChild(tr);
+      });
+    }
+
+    const low = records.filter(r => ['අඩුයි','ඉතා අඩුයි'].includes(r.quality));
+    const reasons = {};
+    low.forEach(r => {
+      const reason = (r.reason || '').trim() || 'හේතුවක් සඳහන් කර නැත';
+      reasons[reason] = (reasons[reason] || 0) + 1;
+    });
+    const reasonBox = document.getElementById('reasonAnalysis');
+    const sortedReasons = Object.keys(reasons).sort((a,b) => reasons[b]-reasons[a]);
+    reasonBox.innerHTML = sortedReasons.length
+      ? '<div class="table-wrap"><table><thead><tr><th>හේතුව</th><th>සංඛ්‍යාව</th></tr></thead><tbody>' +
+        sortedReasons.map(k => '<tr><td>'+escapeHtml(k)+'</td><td>'+reasons[k]+'</td></tr>').join('') +
+        '</tbody></table></div>'
+      : '<div class="empty">අඩු ඇගයීම් සඳහා දත්ත නොමැත.</div>';
+
+    trendCharts.forEach(c => c.destroy());
+    trendCharts = [];
+    const monthly = Array.from({length:12}, (_,i) => {
+      const list = records.filter(r => Number((r.dateOnly||'').slice(5,7)) === i+1);
+      return list.length;
+    });
+    const years = [...new Set(records.map(r => (r.dateOnly||'').slice(0,4)).filter(Boolean))].sort();
+    const annual = years.map(y => records.filter(r => (r.dateOnly||'').startsWith(y)).length);
+
+    const monthNames = ['ජන','පෙබ','මාර්','අප්‍රේ','මැයි','ජූනි','ජූලි','අගෝ','සැප්','ඔක්','නොවැ','දෙසැ'];
+    trendCharts.push(new Chart(document.getElementById('monthlyTrend'), {
+      type:'bar', data:{labels:monthNames,datasets:[{label:'ප්‍රතිචාර',data:monthly}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+    }));
+    trendCharts.push(new Chart(document.getElementById('annualTrend'), {
+      type:'bar', data:{labels:years,datasets:[{label:'ප්‍රතිචාර',data:annual}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+    }));
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('feedbackTableBody');
+    const search = document.getElementById('searchInput').value
+      .trim()
+      .toLocaleLowerCase();
+
+    tbody.innerHTML = '';
+
+    const records = (dashboardData.records || []).filter(function(record) {
+      if (!search) return true;
+
+      const text = [
+        record.rowNumber,
+        record.timestamp,
+        record.branch,
+        record.task,
+        record.visitCount,
+        record.quality,
+        record.reason,
+        record.staff,
+        record.suggestions,
+        record.customerName,
+        record.contactNumber
+      ].join(' ').toLocaleLowerCase();
+
+      return text.indexOf(search) !== -1;
+    });
+
+    if (!records.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 11;
+      td.className = 'empty';
+      td.textContent = 'පෙන්වීමට ප්‍රතිචාර නොමැත.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    } else {
+      records.forEach(function(record, index) {
+        const tr = document.createElement('tr');
+
+        const cells = [
+          index + 1,
+          record.timestamp,
+          record.branch,
+          record.task,
+          record.visitCount,
+          record.quality,
+          record.reason,
+          record.staff,
+          record.suggestions,
+          record.customerName,
+        record.contactNumber
+        ];
+
+        cells.forEach(function(value) {
+          const td = document.createElement('td');
+          td.textContent = value == null ? '' : String(value);
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('tableCount').textContent =
+      'පෙන්වන ප්‍රතිචාර: ' + records.length.toLocaleString('en-US');
+  }
+
+  function getReportPeriod() {
+    const year = document.getElementById('yearFilter').value;
+    const monthSelect = document.getElementById('monthFilter');
+    const month = monthSelect.value;
+    const monthText = month === 'all'
+      ? 'සියලු මාස'
+      : monthSelect.options[monthSelect.selectedIndex].text;
+
+    return (year === 'all' ? 'සියලු වර්ෂ' : year) + ' / ' + monthText;
+  }
+
+  function printChartReport() {
+    const qualityContainer = document.getElementById('qualityCharts');
+    const staffContainer = document.getElementById('staffCharts');
+
+    if (!dashboardData.records || !dashboardData.records.length) {
+      alert('මුද්‍රණය කිරීමට දත්ත නොමැත.');
+      return;
+    }
+
+    // Chart.js canvas එකේ pattern සහ percentage labels දැනටමත් ඇඳ ඇත.
+    // Canvas එක PNG බවට පත් කර වෙනම print window එකකට යවයි.
+    const reportWindow = window.open('', '_blank');
+
+    if (!reportWindow) {
+      alert('Print window එක විවෘත කළ නොහැක. Browser pop-up අවසර පරීක්ෂා කරන්න.');
+      return;
+    }
+
+    function buildChartImages(container) {
+      const cards = Array.from(container.querySelectorAll('.chart-card'));
+
+      return cards.map(function(card) {
+        const canvas = card.querySelector('canvas');
+        const heading = card.querySelector('h4');
+        const total = card.querySelector('.branch-total');
+        const summary = card.querySelector('.branch-summary');
+
+        return {
+          heading: heading ? heading.textContent : '',
+          total: total ? total.textContent : '',
+          summary: summary ? summary.innerHTML : '',
+          image: canvas ? canvas.toDataURL('image/png', 1.0) : ''
+        };
+      });
+    }
+
+    const qualityItems = buildChartImages(qualityContainer);
+    const staffItems = buildChartImages(staffContainer);
+
+    function sectionHtml(title, items) {
+      if (!items.length) {
+        return '<p>මෙම කොටස සඳහා දත්ත නොමැත.</p>';
+      }
+
+      return '<h2>' + escapeHtml(title) + '</h2>' +
+        '<div class="grid">' +
+        items.map(function(item) {
+          return '<div class="card">' +
+            '<h3>' + escapeHtml(item.heading) + '</h3>' +
+            '<p class="total">' + escapeHtml(item.total) + '</p>' +
+            '<div class="summary">' + item.summary + '</div>' +
+            '<img class="chart" src="' + item.image + '">' +
+            '</div>';
+        }).join('') +
+        '</div>';
+    }
+
+    const reportHtml = `
+      <!DOCTYPE html>
+      <html lang="si">
+      <head>
+        <meta charset="UTF-8">
+        <title>පාරිභෝගික ප්‍රතිචාර Chart වාර්තාව</title>
+        <style>
+          @page { size: A4 landscape; margin: 10mm; }
+          body {
+            font-family: Arial, "Noto Sans Sinhala", sans-serif;
+            color: #111827;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          header {
+            text-align: center;
+            background: #153e75;
+            color: white;
+            padding: 14px;
+            margin-bottom: 14px;
+          }
+          h1 { font-size: 20px; margin: 0 0 8px; }
+          h2 {
+            color: #153e75;
+            border-bottom: 2px solid #153e75;
+            padding-bottom: 6px;
+            margin-top: 20px;
+            break-after: avoid;
+          }
+          .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+          }
+          .card {
+            border: 1px solid #94a3b8;
+            padding: 10px;
+            break-inside: avoid;
+          }
+          h3 {
+            margin: 0 0 5px;
+            font-size: 15px;
+            color: #153e75;
+          }
+          .total {
+            margin: 0 0 6px;
+            font-weight: bold;
+            font-size: 12px;
+          }
+          .summary {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 6px;
+            font-size: 10px;
+            line-height: 1.5;
+            margin-bottom: 6px;
+          }
+          .summary-line {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px dashed #cbd5e1;
+            padding: 2px 0;
+          }
+          .summary-line:last-child { border-bottom: none; }
+          .summary-value { white-space: nowrap; font-weight: bold; }
+          .chart {
+            width: 100%;
+            max-height: 250px;
+            object-fit: contain;
+            display: block;
+            margin: auto;
+          }
+          .period { font-size: 12px; margin: 5px 0 0; }
+          @media print {
+            body { margin: 0; }
+            .card { break-inside: avoid; }
+          }
+        </style>
+      </head>
+      <body>
+        <header>
+          <h1>මාතර ප්‍රාදේශීය ලේකම් කාර්යාලය</h1>
+          <div>පාරිභෝගික ප්‍රතිචාර — Chart වාර්තාව</div>
+          <p class="period">කාලසීමාව: ${escapeHtml(getReportPeriod())}</p>
+          <p class="period">මුළු ප්‍රතිචාර: ${Number(dashboardData.total || 0).toLocaleString('en-US')}</p>
+        </header>
+        ${sectionHtml('ශාඛා අනුව සේවා ගුණාත්මකභාවය', qualityItems)}
+        ${sectionHtml('ශාඛා අනුව කාර්ය මණ්ඩල හැසිරීම', staffItems)}
+        <script>
+          window.onload = function() {
+            setTimeout(function() {
+              window.print();
+            }, 700);
+          };
+        <\/script>
+      </body>
+      </html>
+    `;
+
+    reportWindow.document.open();
+    reportWindow.document.write(reportHtml);
+    reportWindow.document.close();
+  }
+
+  function printFeedbackDetails() {
+    const search = document.getElementById('searchInput').value
+      .trim()
+      .toLocaleLowerCase();
+
+    const records = (dashboardData.records || []).filter(function(record) {
+      if (!search) return true;
+
+      const text = [
+        record.rowNumber,
+        record.timestamp,
+        record.branch,
+        record.task,
+        record.visitCount,
+        record.quality,
+        record.reason,
+        record.staff,
+        record.suggestions,
+        record.customerName,
+        record.contactNumber
+      ].join(' ').toLocaleLowerCase();
+
+      return text.indexOf(search) !== -1;
+    });
+
+    if (!records.length) {
+      alert('මුද්‍රණය කිරීමට ප්‍රතිචාර නොමැත.');
+      return;
+    }
+
+    const printWindow = window.open('', '_blank');
+
+    if (!printWindow) {
+      alert('Print window එක විවෘත කළ නොහැක. Browser pop-up අවසර පරීක්ෂා කරන්න.');
+      return;
+    }
+
+    const rows = records.map(function(record, index) {
+      const cells = [
+        index + 1,
+        record.timestamp,
+        record.branch,
+        record.task,
+        record.visitCount,
+        record.quality,
+        record.reason,
+        record.staff,
+        record.suggestions,
+        record.customerName,
+        record.contactNumber
+      ];
+
+      return '<tr>' + cells.map(function(value) {
+        return '<td>' + escapeHtml(value == null ? '' : value) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="si">
+      <head>
+        <meta charset="UTF-8">
+        <title>පාරිභෝගික ප්‍රතිචාර විස්තර</title>
+        <style>
+          @page { size: A4 landscape; margin: 8mm; }
+          body {
+            font-family: Arial, "Noto Sans Sinhala", sans-serif;
+            color: #111827;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          h1 { text-align: center; font-size: 18px; }
+          p { text-align: center; font-size: 11px; }
+          table { width: 100%; border-collapse: collapse; font-size: 9px; }
+          th, td {
+            border: 1px solid #94a3b8;
+            padding: 5px;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+          }
+          th { background: #eaf1f9; }
+          thead { display: table-header-group; }
+          tr { break-inside: avoid; }
+        </style>
+      </head>
+      <body>
+        <h1>මාතර ප්‍රාදේශීය ලේකම් කාර්යාලය</h1>
+        <p>පාරිභෝගික ප්‍රතිචාර විස්තර — ${escapeHtml(getReportPeriod())}</p>
+        <p>මුළු පෙන්වන ප්‍රතිචාර: ${records.length}</p>
+        <table>
+          <thead>
+            <tr>
+              <th>අංකය</th>
+              <th>දිනය / වේලාව</th>
+              <th>ශාඛාව</th>
+              <th>කාර්යය</th>
+              <th>වාර ගණන</th>
+              <th>සේවා ඇගයීම</th>
+              <th>හේතුව</th>
+              <th>කාර්ය මණ්ඩල හැසිරීම</th>
+              <th>යෝජනා</th>
+              <th>නම</th>
+              <th>දුරකථන අංකය</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <script>
+          window.onload = function() {
+            setTimeout(function() {
+              window.print();
+            }, 400);
+          };
+        <\/script>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+  }
+
+  // Dashboard එක විවෘත වන විට දත්ත ලබා ගනී.
+  window.addEventListener('load', loadDashboard);
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Matara Four Gravets - Customer Satisfaction",
+  "description": "Customer satisfaction feedback portal and management analytics dashboard for Matara Four Gravets Divisional Secretariat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

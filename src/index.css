@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: "Plus Jakarta Sans", "Noto Sans Sinhala", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Print Styles for A4 Landscape Executive & Details Reports */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-break-after-avoid {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  body[data-print-mode="charts"] .print-section-details,
+  body[data-print-mode="charts"] .print-section-analytics {
+    display: none !important;
+  }
+
+  body[data-print-mode="details"] .print-section-charts,
+  body[data-print-mode="details"] .print-section-analytics,
+  body[data-print-mode="details"] .print-section-kpis {
+    display: none !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
