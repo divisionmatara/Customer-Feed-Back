@@ -158,6 +158,7 @@ export function FeedbackForm({
   const [submittedInfo, setSubmittedInfo] = useState<{
     mode: DataSourceMode;
     number?: number;
+    row?: number;
   } | null>(null);
 
   const showReasonPrompt =
@@ -314,6 +315,14 @@ export function FeedbackForm({
                   <span aria-hidden="true">·</span>
                   <span className="font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">
                     {t.formSerialLabel}: #{submittedInfo.number}
+                  </span>
+                </>
+              )}
+              {isLiveSaved && submittedInfo.row && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-300">
+                    Sheet Row #{submittedInfo.row}
                   </span>
                 </>
               )}

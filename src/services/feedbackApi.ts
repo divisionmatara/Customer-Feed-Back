@@ -550,7 +550,14 @@ export async function testGasConnection(url: string): Promise<{
   }
   const text = await res.text();
 
-  let json: { ok?: boolean; service?: string; error?: string };
+  let json: {
+    ok?: boolean;
+    service?: string;
+    spreadsheetId?: string;
+    spreadsheetName?: string;
+    sheetName?: string;
+    error?: string;
+  };
   try {
     json = JSON.parse(text);
   } catch {
@@ -563,9 +570,12 @@ export async function testGasConnection(url: string): Promise<{
     throw new Error(json.error || 'Apps Script සම්බන්ධතාව අසාර්ථක විය.');
   }
 
+  const infoParts = [json.spreadsheetName, json.sheetName, json.spreadsheetId].filter(Boolean);
+  const sheetInfo = infoParts.length ? ` (${infoParts.join(' · ')})` : '';
+
   return {
     ok: true,
-    message: json.service || 'Google Apps Script සමඟ සාර්ථකව සම්බන්ධ විය.',
+    message: `${json.service || 'Google Apps Script සමඟ සාර්ථකව සම්බන්ධ විය.'}${sheetInfo}`,
   };
 }
 
@@ -732,7 +742,7 @@ export async function fetchDashboardData(
 
 export async function submitFeedback(
   payload: FeedbackFormPayload
-): Promise<{ mode: DataSourceMode; number?: number }> {
+): Promise<{ mode: DataSourceMode; number?: number; row?: number }> {
   const activeUrl = getActiveGasUrl();
 
   if (activeUrl) {
@@ -757,7 +767,11 @@ export async function submitFeedback(
     }
 
     const text = await response.text();
-    let parsed: { ok?: boolean; data?: { success?: boolean; number?: number }; error?: string };
+    let parsed: {
+      ok?: boolean;
+      data?: { success?: boolean; number?: number; row?: number };
+      error?: string;
+    };
     try {
       parsed = JSON.parse(text);
     } catch {
@@ -770,7 +784,7 @@ export async function submitFeedback(
       throw new Error(parsed.error || 'ප්‍රතිචාරය සුරැකීම අසාර්ථක විය.');
     }
 
-    return { mode: 'live', number: parsed.data?.number };
+    return { mode: 'live', number: parsed.data?.number, row: parsed.data?.row };
   }
 
   // Local preview / CSV fallback storage when GAS URL is not yet linked

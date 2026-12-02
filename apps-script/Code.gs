@@ -8,6 +8,18 @@
 var SPREADSHEET_ID = '1DmGWFpxracrKNUlS4JQiOjvup5M2YYffzjn9CQ9iySM';
 var SHEET_NAME = 'Form Responses 1';
 
+function getTargetSpreadsheet_() {
+  try {
+    var active = SpreadsheetApp.getActiveSpreadsheet();
+    if (active) return active;
+  } catch (e) {}
+  try {
+    var propId = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+    if (propId) return SpreadsheetApp.openById(String(propId).trim());
+  } catch (e) {}
+  return SpreadsheetApp.openById(SPREADSHEET_ID);
+}
+
 /**
  * IMPORTANT: Run this function ONCE inside Google Apps Script Editor
  * (Select "authorizeOtpEmail" -> Click "Run" -> Review permissions -> Allow)
@@ -17,15 +29,19 @@ var SHEET_NAME = 'Form Responses 1';
 function authorizeOtpEmail() {
   var owner = Session.getEffectiveUser().getEmail();
   var quota = MailApp.getRemainingDailyQuota();
-  var sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
+  var ss = getTargetSpreadsheet_();
+  var sheet = getTargetSheet_(ss);
   Logger.log(
     'Authorized Email: ' + owner +
+    ' | Spreadsheet: ' + (ss ? ss.getName() + ' (' + ss.getId() + ')' : 'N/A') +
     ' | Remaining Mail Quota: ' + quota +
     ' | Sheet Rows: ' + (sheet ? sheet.getLastRow() : 0)
   );
   return {
     ok: true,
     authorizedEmail: owner,
+    spreadsheetId: ss ? ss.getId() : SPREADSHEET_ID,
+    spreadsheetName: ss ? ss.getName() : '',
     remainingMailQuota: quota
   };
 }
@@ -132,7 +148,7 @@ function getAuthorizedEmails_() {
 
   if (!list.length) {
     try {
-      var sheetOwner = SpreadsheetApp.openById(SPREADSHEET_ID).getOwner();
+      var sheetOwner = getTargetSpreadsheet_().getOwner();
       var fallbackEmail = sheetOwner ? String(sheetOwner.getEmail() || '').trim().toLowerCase() : '';
       if (fallbackEmail) list.push(fallbackEmail);
     } catch (e) {}
@@ -385,11 +401,15 @@ function doGet(e) {
     });
   }
 
+  var ss = getTargetSpreadsheet_();
+  var targetSheet = ss ? getTargetSheet_(ss) : null;
+
   return jsonResponse({
     ok: true,
     service: 'Matara Four Gravets Customer Satisfaction API',
-    spreadsheetId: SPREADSHEET_ID,
-    sheetName: SHEET_NAME,
+    spreadsheetId: ss ? ss.getId() : SPREADSHEET_ID,
+    spreadsheetName: ss ? ss.getName() : '',
+    sheetName: targetSheet ? targetSheet.getName() : SHEET_NAME,
     otpProtectedDashboard: true,
     timestamp: new Date().toISOString()
   });
@@ -525,7 +545,7 @@ function saveFeedback(
     throw new Error('කරුණාකර සියලු අනිවාර්ය තොරතුරු පුරවන්න.');
   }
 
-  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var ss = getTargetSpreadsheet_();
   var sheet = getTargetSheet_(ss);
   if (!sheet) throw new Error('Form Responses 1 Sheet එක හමු නොවීය.');
 
@@ -731,7 +751,7 @@ function parseSheetTimestamp_(rawTs, tz) {
  * F=සේවා ගුණාත්මකභාවය, G=හේතුව, H=සේවක හැසිරීම, I=යෝජනා, J=නම, K=දුරකථන අංකය.
  */
 function getDashboardData(year, month) {
-  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var ss = getTargetSpreadsheet_();
   var sheet = getTargetSheet_(ss);
   if (!sheet) throw new Error('Form Responses 1 Sheet එක හමු නොවීය.');
 

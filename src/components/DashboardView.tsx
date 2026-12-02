@@ -630,14 +630,20 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* Preview Mode Notice */}
+      {/* Preview / CSV Mode Notice */}
       {dataMode !== 'live' && (
-        <div className="no-print glass-surface rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-xs text-amber-900 dark:text-amber-200">{t.formPreviewNotice}</p>
+        <div className="no-print glass-surface border-amber-400/50 dark:border-amber-400/35 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-xs font-semibold text-amber-950 dark:text-amber-200">
+              {dataMode === 'csv'
+                ? 'CSV Mode — මෙම දත්ත පෙන්වන්නේ ආයාත කළ CSV ගොනුවෙන් සහ මෙම බ්‍රව්සරයෙන් පමණි (Google Sheet සජීවීව සම්බන්ධ නැත).'
+                : t.formPreviewNotice}
+            </p>
+          </div>
           <button
             type="button"
             onClick={onOpenConnection}
-            className="text-xs font-semibold text-sky-700 dark:text-cyan-300 underline underline-offset-2 whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
+            className="glass-button px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
           >
             {t.connectSheet}
           </button>
