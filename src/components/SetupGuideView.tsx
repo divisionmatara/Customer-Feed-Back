@@ -75,10 +75,10 @@ git push origin main`;
             Google Sheet හි <strong>Extensions → Apps Script</strong> විවෘත කර <code className="text-xs bg-slate-900/10 dark:bg-white/10 px-1.5 py-0.5 rounded font-mono-tabular">Code.gs</code> යාවත්කාලීන කර Save කරන්න.
           </li>
           <li>
-            <strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> තෝරන්න.
+            Apps Script ඉහළ තීරුවෙන් <code className="text-xs bg-slate-900/10 dark:bg-white/10 px-1.5 py-0.5 rounded font-mono-tabular">authorizeOtpEmail</code> තෝරා <strong>▶ Run</strong> ක්ලික් කර, Google මගින් ඉල්ලන <strong>Review permissions → Advanced → Allow</strong> අවසරය (MailApp / send_mail) ලබා දෙන්න.
           </li>
           <li>
-            පළමු Email OTP ඉල්ලීමේදී Google මගින් ඉල්ලන <strong>MailApp</strong> අවසරය <strong>Allow</strong> කරන්න.
+            <strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> තෝරන්න (<strong>Execute as: Me</strong> සහ <strong>Who has access: Anyone</strong>).
           </li>
           <li>
             අමතර Email ලිපින සඳහා Apps Script <strong>Project Settings → Script Properties</strong> හි <code className="text-xs bg-slate-900/10 dark:bg-white/10 px-1.5 py-0.5 rounded font-mono-tabular">ADMIN_EMAILS</code> එක් කරන්න.

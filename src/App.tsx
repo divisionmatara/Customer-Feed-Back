@@ -27,6 +27,7 @@ import {
   fetchFormCatalog,
   getDataSourceMode,
   getStoredFormCatalog,
+  hydrateGasUrlFromSearch,
   logoutDashboardSession,
 } from './services/feedbackApi';
 import {
@@ -41,6 +42,9 @@ import {
 const STORAGE_LANG_KEY = 'mfg_ui_lang';
 const STORAGE_THEME_KEY = 'mfg_ui_theme_v2';
 
+// Ensure ?gas=... from scanned QR links is stored before computing initial dataMode
+hydrateGasUrlFromSearch();
+
 function getInitialView(): AppView {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -50,6 +54,12 @@ function getInitialView(): AppView {
     if (v === 'dashboard') return 'dashboard';
     if (v === 'setup') return 'setup';
     if (v === 'portal') return 'portal';
+
+    const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    if (path === '/form' || path === '/feedback') return 'feedback';
+    if (path === '/qr') return 'qr';
+    if (path === '/dashboard') return 'dashboard';
+    if (path === '/setup') return 'setup';
   } catch {
     // Ignore URL parsing errors
   }
@@ -449,6 +459,7 @@ export default function App() {
                   dataMode={dataMode}
                   catalog={formCatalog}
                   onSubmitted={handleFeedbackSubmitted}
+                  onOpenConnection={() => setIsConnectionOpen(true)}
                   onOpenSetup={() => navigateTo('setup')}
                   onOpenQr={() => navigateTo('qr')}
                   onBackPortal={() => navigateTo('portal')}
@@ -458,7 +469,10 @@ export default function App() {
               {activeView === 'qr' && (
                 <QrCodeView
                   lang={lang}
+                  dataMode={dataMode}
+                  refreshSignal={refreshSignal}
                   onOpenFeedback={() => navigateTo('feedback')}
+                  onOpenConnection={() => setIsConnectionOpen(true)}
                   onBackPortal={() => navigateTo('portal')}
                 />
               )}

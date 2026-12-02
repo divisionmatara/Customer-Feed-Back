@@ -16,12 +16,12 @@ export const RATING_SCORE_MAP: Record<string, number> = {
 };
 
 export const RATING_COLORS = [
-  '#1D4ED8', // ඉතා හොඳයි (Deep Blue)
-  '#15803D', // හොඳයි (Forest Green)
-  '#D97706', // සාමාන්‍යයි (Amber)
-  '#EA580C', // අඩුයි (Orange)
-  '#DC2626', // ඉතා අඩුයි (Crimson)
-  '#64748B', // ඇගයීමක් නැත (Slate)
+  '#3B82F6', // ඉතා හොඳයි (Vibrant Cobalt Blue)
+  '#10B981', // හොඳයි (Vibrant Emerald)
+  '#F59E0B', // සාමාන්‍යයි (Warm Amber)
+  '#F97316', // අඩුයි (Coral Orange)
+  '#F43F5E', // ඉතා අඩුයි (Vivid Rose)
+  '#8B5CF6', // ඇගයීමක් නැත (Violet Slate)
 ] as const;
 
 export const PATTERN_TYPES = [
@@ -71,6 +71,23 @@ export const GAS_CODE_TEMPLATE = `/**
 
 var SPREADSHEET_ID = '1DmGWFpxracrKNUlS4JQiOjvup5M2YYffzjn9CQ9iySM';
 var SHEET_NAME = 'Form Responses 1';
+
+/**
+ * Run this function ONCE inside Google Apps Script Editor
+ * (Select "authorizeOtpEmail" -> Click "Run" -> Review permissions -> Allow)
+ * to grant Gmail/MailApp (script.send_mail) and Spreadsheet permissions.
+ */
+function authorizeOtpEmail() {
+  var owner = Session.getEffectiveUser().getEmail();
+  var quota = MailApp.getRemainingDailyQuota();
+  var sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
+  Logger.log(
+    'Authorized Email: ' + owner +
+    ' | Remaining Mail Quota: ' + quota +
+    ' | Sheet Rows: ' + (sheet ? sheet.getLastRow() : 0)
+  );
+  return { ok: true, authorizedEmail: owner, remainingMailQuota: quota };
+}
 
 var OTP_TTL_SECONDS = 300;
 var SESSION_TTL_SECONDS = 21600;
@@ -216,9 +233,6 @@ function requestDashboardOtp_(email) {
     expiresAt: Date.now() + OTP_TTL_SECONDS * 1000
   };
 
-  cache.put('otp_' + emailHash, JSON.stringify(otpRecord), OTP_TTL_SECONDS);
-  cache.put(rlKey, '1', OTP_RESEND_COOLDOWN_SECONDS);
-
   var subject = 'මාතර කඩවත් සතර ප්‍රාදේශීය ලේකම් කාර්යාලය — OTP කේතය';
   var htmlBody =
     '<div style="font-family: Arial, Noto Sans Sinhala, sans-serif; max-width: 520px; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px;">' +
@@ -228,7 +242,20 @@ function requestDashboardOtp_(email) {
     '<p style="color: #64748b; font-size: 12px;">මෙම කේතය මිනිත්තු 5ක් ඇතුළත කල් ඉකුත් වේ.</p>' +
     '</div>';
 
-  MailApp.sendEmail({ to: email, subject: subject, htmlBody: htmlBody });
+  try {
+    MailApp.sendEmail({ to: email, subject: subject, htmlBody: htmlBody });
+  } catch (mailErr) {
+    var msg = mailErr && mailErr.message ? mailErr.message : String(mailErr);
+    if (msg.indexOf('script.send_mail') !== -1 || msg.indexOf('MailApp') !== -1) {
+      throw new Error(
+        'MailApp අවසර ලබා දී නොමැත: Google Apps Script Editor හි "authorizeOtpEmail" function එක තෝරා Run (▶) ක්ලික් කර Google අවසර Allow කර, පසුව Deploy -> Manage deployments -> Edit -> New version -> Deploy කරන්න.'
+      );
+    }
+    throw mailErr;
+  }
+
+  cache.put('otp_' + emailHash, JSON.stringify(otpRecord), OTP_TTL_SECONDS);
+  cache.put(rlKey, '1', OTP_RESEND_COOLDOWN_SECONDS);
 
   return {
     sent: true,
@@ -414,6 +441,48 @@ function doPost(e) {
   }
 }
 
+function getTargetSheet_(ss) {
+  var sheet = ss.getSheetByName(SHEET_NAME);
+  if (sheet) return sheet;
+
+  var sheets = ss.getSheets();
+  var targetLower = SHEET_NAME.toLowerCase();
+  for (var i = 0; i < sheets.length; i++) {
+    var name = String(sheets[i].getName() || '').trim();
+    if (name === SHEET_NAME || name.toLowerCase() === targetLower) {
+      return sheets[i];
+    }
+  }
+  for (var j = 0; j < sheets.length; j++) {
+    var nm = String(sheets[j].getName() || '').toLowerCase();
+    if (nm.indexOf('form responses') !== -1) {
+      return sheets[j];
+    }
+  }
+  return sheets.length ? sheets[0] : null;
+}
+
+function findLastFeedbackRow_(sheet, colMap) {
+  var lastSheetRow = sheet.getLastRow();
+  if (lastSheetRow < 2) return 1;
+
+  var scanCols = Math.max(11, sheet.getLastColumn());
+  var rows = sheet.getRange(2, 1, lastSheetRow - 1, scanCols).getValues();
+  for (var i = rows.length - 1; i >= 0; i--) {
+    var row = rows[i];
+    var ts = String(row[colMap.timestamp] || '').trim();
+    var br = String(row[colMap.branch] || '').trim();
+    var tk = String(row[colMap.task] || '').trim();
+    var ql = String(row[colMap.quality] || '').trim();
+    var st = String(row[colMap.staff] || '').trim();
+    var nm = String(row[colMap.customerName] || '').trim();
+    if (ts || br || tk || ql || st || nm) {
+      return i + 2;
+    }
+  }
+  return 1;
+}
+
 function saveFeedback(
   branch, task, visitCount, qualityRating, staffRating,
   reason, customerName, phone, suggestions
@@ -434,42 +503,133 @@ function saveFeedback(
   }
 
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  var sheet = ss.getSheetByName(SHEET_NAME);
+  var sheet = getTargetSheet_(ss);
   if (!sheet) throw new Error('Form Responses 1 Sheet එක හමු නොවීය.');
 
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     var headers = [
-      ['ශාඛාව', 10], ['සේවාලාභියාගේ නම', 11],
-      ['දුරකථන අංකය', 12], ['අදහස් හා යෝජනා', 13],
-      ['පැමිණි කාර්යය', 14], ['පැමිණි වාර ගණන', 15]
+      ['අනු අංකය', 1],
+      ['Timestamp', 2],
+      ['ඔබ සේවය ලබාගත් අංශය...', 3],
+      ['ඒම කාර්යයට පැමිණි වාර ගණන', 4],
+      ['පැමිණි කාර්යය', 5],
+      ['සේවා ගුණාත්මකභාවය කෙසේද ?', 6],
+      ['අඩු නම්, ඊට හේතුව සඳහන් කරන්න', 7],
+      ['සේවක හැසිරීම ගැන ඔබගේ අදහස ?', 8],
+      ['ඔබගේ අදහස් හා යෝජනා ඇත්නම්,', 9],
+      ['ඔබගේ නම', 10],
+      ['දුරකථන අංකය', 11]
     ];
     headers.forEach(function(item) {
       var cell = sheet.getRange(1, item[1]);
       if (cell.isBlank()) cell.setValue(item[0]);
     });
 
-    var lastRow = sheet.getLastRow();
+    var lastCol = Math.max(11, sheet.getLastColumn());
+    var headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    var colMap = resolveColumnMap_(headerRow);
+
+    var lastRealRow = findLastFeedbackRow_(sheet, colMap);
     var nextNumber = 1;
-    if (lastRow >= 2) {
-      var numbers = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    if (lastRealRow >= 2) {
+      var numbers = sheet.getRange(2, colMap.index + 1, lastRealRow - 1, 1).getValues();
       numbers.forEach(function(row) {
         var n = Number(row[0]);
-        if (Number.isFinite(n) && n >= nextNumber) nextNumber = n + 1;
+        if (typeof n === 'number' && !isNaN(n) && isFinite(n) && n >= nextNumber) {
+          nextNumber = n + 1;
+        }
       });
     }
 
-    var contactDetails = 'නම: ' + customerName + ' | දුරකථන අංකය: ' + phone;
-    sheet.appendRow([
-      nextNumber, new Date(), '', qualityRating, reason, staffRating,
-      suggestions, contactDetails, qualityRating, branch, customerName,
-      phone, suggestions, task, visitCount
-    ]);
-    return { success: true, number: nextNumber };
+    var targetRow = lastRealRow + 1;
+    var rowWidth = Math.max(
+      11,
+      colMap.index + 1,
+      colMap.timestamp + 1,
+      colMap.branch + 1,
+      colMap.visitCount + 1,
+      colMap.task + 1,
+      colMap.quality + 1,
+      colMap.reason + 1,
+      colMap.staff + 1,
+      colMap.suggestions + 1,
+      colMap.customerName + 1,
+      colMap.contactNumber + 1
+    );
+    var existingRow = sheet.getRange(targetRow, 1, 1, rowWidth).getValues()[0];
+    existingRow[colMap.index] = nextNumber;
+    existingRow[colMap.timestamp] = new Date();
+    existingRow[colMap.branch] = branch;
+    existingRow[colMap.visitCount] = visitCount;
+    existingRow[colMap.task] = task;
+    existingRow[colMap.quality] = qualityRating;
+    existingRow[colMap.reason] = reason;
+    existingRow[colMap.staff] = staffRating;
+    existingRow[colMap.suggestions] = suggestions;
+    existingRow[colMap.customerName] = customerName;
+    existingRow[colMap.contactNumber] = phone;
+
+    sheet.getRange(targetRow, 1, 1, rowWidth).setValues([existingRow]);
+    SpreadsheetApp.flush();
+    return { success: true, number: nextNumber, row: targetRow };
   } finally {
     lock.releaseLock();
   }
+}
+
+function resolveColumnMap_(headerRow) {
+  var map = {
+    index: 0,
+    timestamp: 1,
+    branch: 2,
+    visitCount: 3,
+    task: 4,
+    quality: 5,
+    reason: 6,
+    staff: 7,
+    suggestions: 8,
+    customerName: 9,
+    contactNumber: 10
+  };
+  if (!Array.isArray(headerRow) || !headerRow.length) return map;
+  var detected = {};
+  headerRow.forEach(function(cell, idx) {
+    var h = String(cell || '').trim();
+    if (!h) return;
+    var low = h.toLowerCase();
+    if (h.indexOf('අනු') !== -1 || low === 'no' || low === 'id' || h === '#') {
+      if (detected.index === undefined) detected.index = idx;
+    } else if (low === 'timestamp' || h.indexOf('දිනය') !== -1) {
+      if (detected.timestamp === undefined) detected.timestamp = idx;
+    } else if (h.indexOf('අංශය') !== -1 || h.indexOf('ශාඛාව') !== -1) {
+      if (detected.branch === undefined) detected.branch = idx;
+    } else if (h.indexOf('වාර') !== -1) {
+      if (detected.visitCount === undefined) detected.visitCount = idx;
+    } else if (h.indexOf('පැමිණි කාර්යය') !== -1 || h.indexOf('කාර්යය') !== -1) {
+      if (detected.task === undefined) detected.task = idx;
+    } else if (h.indexOf('ගුණාත්මක') !== -1) {
+      if (detected.quality === undefined) detected.quality = idx;
+    } else if (h.indexOf('හේතුව') !== -1) {
+      if (detected.reason === undefined) detected.reason = idx;
+    } else if (h.indexOf('හැසිරීම') !== -1) {
+      if (detected.staff === undefined) detected.staff = idx;
+    } else if (h.indexOf('යෝජනා') !== -1) {
+      if (detected.suggestions === undefined) detected.suggestions = idx;
+    } else if (h.indexOf('දුරකථන') !== -1 || low.indexOf('phone') !== -1) {
+      if (detected.contactNumber === undefined) detected.contactNumber = idx;
+    } else if (
+      h === 'ඔබගේ නම' ||
+      h === 'සේවාලාභියාගේ නම' ||
+      h === 'නම' ||
+      (h.indexOf('නම') !== -1 && h.indexOf('නම්') === -1)
+    ) {
+      if (detected.customerName === undefined) detected.customerName = idx;
+    }
+  });
+  Object.keys(detected).forEach(function(k) { map[k] = detected[k]; });
+  return map;
 }
 
 function parseSheetTimestamp_(rawTs, tz) {
@@ -487,7 +647,7 @@ function parseSheetTimestamp_(rawTs, tz) {
     return { timestamp: '', dateOnly: '', year: '', month: '' };
   }
 
-  var dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[T\s]+(\d{1,2}):(\d{2}))?/);
+  var dmy = str.match(/^(\\d{1,2})[\\/\\-](\\d{1,2})[\\/\\-](\\d{4})(?:[T\\s]+(\\d{1,2}):(\\d{2}))?/);
   if (dmy) {
     var dd = ('0' + dmy[1]).slice(-2);
     var mm = ('0' + dmy[2]).slice(-2);
@@ -503,7 +663,7 @@ function parseSheetTimestamp_(rawTs, tz) {
     };
   }
 
-  var ymd = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2}))?/);
+  var ymd = str.match(/^(\\d{4})[\\/\\-](\\d{1,2})[\\/\\-](\\d{1,2})(?:[T\\s]+(\\d{1,2}):(\\d{2}))?/);
   if (ymd) {
     var yyyy2 = ymd[1];
     var mm2 = ('0' + ymd[2]).slice(-2);
@@ -533,8 +693,8 @@ function parseSheetTimestamp_(rawTs, tz) {
 }
 
 function getDashboardData(year, month) {
-  var sheet = SpreadsheetApp.openById(SPREADSHEET_ID)
-    .getSheetByName(SHEET_NAME);
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = getTargetSheet_(ss);
   if (!sheet) throw new Error('Form Responses 1 Sheet එක හමු නොවීය.');
 
   var lastRow = sheet.getLastRow();
@@ -542,22 +702,26 @@ function getDashboardData(year, month) {
     return {
       records: [], branches: [], ratingLabels: RATING_LABELS,
       staffRatingLabels: RATING_LABELS, total: 0,
-      averageQuality: 0, averageStaff: 0
+      averageQuality: 0, averageStaff: 0,
+      catalog: getFormOptions_()
     };
   }
 
-  var values = sheet.getRange(2, 1, lastRow - 1, 15).getValues();
+  var lastCol = Math.max(11, sheet.getLastColumn());
+  var headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var colMap = resolveColumnMap_(headerRow);
+  var values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
   var tz = Session.getScriptTimeZone();
   var selectedYear = String(year || 'all');
   var selectedMonth = String(month || 'all');
   var records = [];
 
   values.forEach(function(row, i) {
-    var branchVal = String(row[9] || '').trim();
-    var qualityVal = String(row[3] || '').trim();
-    var staffVal = String(row[5] || '').trim();
-    var nameVal = String(row[10] || '').trim();
-    var tsInfo = parseSheetTimestamp_(row[1], tz);
+    var branchVal = String(row[colMap.branch] || '').trim();
+    var qualityVal = String(row[colMap.quality] || '').trim();
+    var staffVal = String(row[colMap.staff] || '').trim();
+    var nameVal = String(row[colMap.customerName] || '').trim();
+    var tsInfo = parseSheetTimestamp_(row[colMap.timestamp], tz);
 
     if (!tsInfo.timestamp && !branchVal && !qualityVal && !staffVal && !nameVal) return;
 
@@ -569,20 +733,26 @@ function getDashboardData(year, month) {
       timestamp: tsInfo.timestamp,
       dateOnly: tsInfo.dateOnly,
       branch: branchVal,
-      task: String(row[13] || '').trim(),
-      visitCount: String(row[14] || '').trim(),
+      task: String(row[colMap.task] || '').trim(),
+      visitCount: String(row[colMap.visitCount] || '').trim(),
       quality: qualityVal,
-      reason: String(row[4] || '').trim(),
+      reason: String(row[colMap.reason] || '').trim(),
       staff: staffVal,
-      suggestions: String(row[6] || '').trim(),
+      suggestions: String(row[colMap.suggestions] || '').trim(),
       customerName: nameVal,
-      contactNumber: String(row[11] || '').trim()
+      contactNumber: String(row[colMap.contactNumber] || '').trim()
     });
   });
 
-  var branches = Array.from(new Set(records.map(function(r) {
-    return r.branch;
-  }).filter(Boolean))).sort();
+  var branchSet = {};
+  var branches = [];
+  records.forEach(function(r) {
+    if (r.branch && !branchSet[r.branch]) {
+      branchSet[r.branch] = true;
+      branches.push(r.branch);
+    }
+  });
+  branches.sort();
 
   function average(field) {
     var scored = records.map(function(r) {

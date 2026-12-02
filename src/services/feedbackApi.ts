@@ -14,6 +14,7 @@ import {
 } from '../types/feedback';
 
 const STORAGE_GAS_URL_KEY = 'mfg_gas_webapp_url';
+const STORAGE_PUBLIC_ORIGIN_KEY = 'mfg_public_site_url';
 const STORAGE_PREVIEW_RECORDS_KEY = 'mfg_preview_feedback_records';
 const STORAGE_CSV_RECORDS_KEY = 'mfg_csv_feedback_records';
 const STORAGE_FORM_CATALOG_KEY = 'mfg_form_catalog_v1';
@@ -190,6 +191,13 @@ const INITIAL_PREVIEW_RECORDS: FeedbackRecord[] = [
   },
 ];
 
+export function isValidGasWebAppUrl(url: string): boolean {
+  const cleaned = String(url || '').trim();
+  return /^https:\/\/script\.google\.com\/macros\/(?:u\/\d+\/)?s\/[A-Za-z0-9_-]+\/exec(?:\?.*)?$/i.test(
+    cleaned
+  );
+}
+
 export function getEnvGasUrl(): string {
   return String(import.meta.env.VITE_GAS_WEBAPP_URL || '').trim();
 }
@@ -217,6 +225,76 @@ export function setStoredGasUrl(url: string): void {
   } catch {
     // Ignore storage errors
   }
+}
+
+export function hydrateGasUrlFromSearch(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const url = new URL(window.location.href);
+    const gasParam = url.searchParams.get('gas')?.trim() || '';
+    if (!gasParam) return false;
+    if (isValidGasWebAppUrl(gasParam)) {
+      setStoredGasUrl(gasParam);
+      url.searchParams.delete('gas');
+      window.history.replaceState(null, '', url.toString());
+      return true;
+    }
+  } catch {
+    // Ignore invalid URL query params
+  }
+  return false;
+}
+
+export function isPreviewOrLocalOrigin(origin?: string): boolean {
+  try {
+    const target = origin || (typeof window !== 'undefined' ? window.location.origin : '');
+    if (!target) return false;
+    const host = new URL(target).hostname.toLowerCase();
+    return (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.endsWith('.run.app')
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function getPublicSiteOrigin(): string {
+  try {
+    const saved = localStorage.getItem(STORAGE_PUBLIC_ORIGIN_KEY)?.trim() || '';
+    if (saved) {
+      const parsed = new URL(saved);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.origin;
+      }
+    }
+  } catch {
+    // Ignore
+  }
+  if (typeof window !== 'undefined') return window.location.origin;
+  return '';
+}
+
+export function setPublicSiteOrigin(rawUrl: string): string {
+  const cleaned = rawUrl.trim();
+  if (!cleaned) {
+    try {
+      localStorage.removeItem(STORAGE_PUBLIC_ORIGIN_KEY);
+    } catch {
+      // Ignore
+    }
+    return typeof window !== 'undefined' ? window.location.origin : '';
+  }
+  const withProto = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+  const parsed = new URL(withProto);
+  const origin = parsed.origin;
+  try {
+    localStorage.setItem(STORAGE_PUBLIC_ORIGIN_KEY, origin);
+  } catch {
+    // Ignore
+  }
+  return origin;
 }
 
 export function hasCustomCsvData(): boolean {
@@ -435,15 +513,41 @@ export async function testGasConnection(url: string): Promise<{
   message: string;
 }> {
   const cleaned = url.trim();
+  if (cleaned.includes('docs.google.com/spreadsheets')) {
+    return {
+      ok: false,
+      message:
+        'මෙය Google Sheet ලිපිනයයි. කරුණාකර Apps Script → Deploy → Web App වෙතින් ලැබෙන "https://script.google.com/macros/s/.../exec" URL එක ඇතුළත් කරන්න.',
+    };
+  }
   if (!cleaned.startsWith('https://script.google.com/')) {
     return {
       ok: false,
       message: 'වලංගු Google Apps Script Web App URL එකක් (https://script.google.com/macros/s/.../exec) ඇතුළත් කරන්න.',
     };
   }
+  if (cleaned.includes('/dev')) {
+    return {
+      ok: false,
+      message: 'මෙය Test (/dev) URL එකකි. Deploy → Manage deployments වෙතින් ලැබෙන "/exec" URL එක භාවිතා කරන්න.',
+    };
+  }
+  if (!isValidGasWebAppUrl(cleaned)) {
+    return {
+      ok: false,
+      message: 'Apps Script Web App URL එක "/exec" වලින් අවසන් විය යුතුය.',
+    };
+  }
 
   const pingUrl = `${cleaned}${cleaned.includes('?') ? '&' : '?'}action=ping`;
-  const res = await fetch(pingUrl, { method: 'GET', redirect: 'follow' });
+  let res: Response;
+  try {
+    res = await fetch(pingUrl, { method: 'GET', redirect: 'follow' });
+  } catch {
+    throw new Error(
+      'Apps Script වෙත සම්බන්ධ වීමට නොහැකි විය. Deployment හි "Execute as: Me" සහ "Who has access: Anyone" ලෙස සකසා ඇත්දැයි පරීක්ෂා කරන්න.'
+    );
+  }
   const text = await res.text();
 
   let json: { ok?: boolean; service?: string; error?: string };
@@ -633,17 +737,24 @@ export async function submitFeedback(
 
   if (activeUrl) {
     // Use text/plain;charset=utf-8 to avoid browser CORS preflight OPTIONS on Google Apps Script
-    const response = await fetch(activeUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8',
-      },
-      body: JSON.stringify({
-        action: 'saveFeedback',
-        ...payload,
-      }),
-      redirect: 'follow',
-    });
+    let response: Response;
+    try {
+      response = await fetch(activeUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8',
+        },
+        body: JSON.stringify({
+          action: 'saveFeedback',
+          ...payload,
+        }),
+        redirect: 'follow',
+      });
+    } catch {
+      throw new Error(
+        'Google Apps Script වෙත සම්බන්ධ වීමට නොහැකි විය. Deployment හි "Execute as: Me" සහ "Who has access: Anyone" ලෙස සකසා ඇත්දැයි පරීක්ෂා කරන්න.'
+      );
+    }
 
     const text = await response.text();
     let parsed: { ok?: boolean; data?: { success?: boolean; number?: number }; error?: string };
@@ -651,7 +762,7 @@ export async function submitFeedback(
       parsed = JSON.parse(text);
     } catch {
       throw new Error(
-        'Google Apps Script වෙත දත්ත යැවීමේදී ප්‍රතිචාරය කියවිය නොහැකි විය. Web App URL සහ Deploy අවසර පරීක්ෂා කරන්න.'
+        'Google Apps Script වෙත දත්ත යැවීමේදී ප්‍රතිචාරය කියවිය නොහැකි විය. Web App URL (/exec) සහ Deploy අවසර ("Who has access: Anyone") පරීක්ෂා කරන්න.'
       );
     }
 
@@ -748,16 +859,63 @@ export function parseAndStoreSheetCsv(csvText: string): number {
   }
 
   const parsedRecords: FeedbackRecord[] = [];
+  const headerRow = rows[0] || [];
+  const colMap = {
+    timestamp: 1,
+    branch: 2,
+    visitCount: 3,
+    task: 4,
+    quality: 5,
+    reason: 6,
+    staff: 7,
+    suggestions: 8,
+    customerName: 9,
+    contactNumber: 10,
+  };
+
+  const detected: Partial<typeof colMap> = {};
+  headerRow.forEach((cell, idx) => {
+    const h = String(cell || '').trim();
+    if (!h) return;
+    const low = h.toLowerCase();
+    if (low === 'timestamp' || h.includes('දිනය')) {
+      if (detected.timestamp === undefined) detected.timestamp = idx;
+    } else if (h.includes('අංශය') || h.includes('ශාඛාව')) {
+      if (detected.branch === undefined) detected.branch = idx;
+    } else if (h.includes('වාර')) {
+      if (detected.visitCount === undefined) detected.visitCount = idx;
+    } else if (h.includes('පැමිණි කාර්යය') || h.includes('කාර්යය')) {
+      if (detected.task === undefined) detected.task = idx;
+    } else if (h.includes('ගුණාත්මක')) {
+      if (detected.quality === undefined) detected.quality = idx;
+    } else if (h.includes('හේතුව')) {
+      if (detected.reason === undefined) detected.reason = idx;
+    } else if (h.includes('හැසිරීම')) {
+      if (detected.staff === undefined) detected.staff = idx;
+    } else if (h.includes('යෝජනා')) {
+      if (detected.suggestions === undefined) detected.suggestions = idx;
+    } else if (h.includes('දුරකථන') || low.includes('phone')) {
+      if (detected.contactNumber === undefined) detected.contactNumber = idx;
+    } else if (
+      h === 'ඔබගේ නම' ||
+      h === 'සේවාලාභියාගේ නම' ||
+      h === 'නම' ||
+      (h.includes('නම') && !h.includes('නම්'))
+    ) {
+      if (detected.customerName === undefined) detected.customerName = idx;
+    }
+  });
+  Object.assign(colMap, detected);
+
   // Skip header row (index 0)
   for (let r = 1; r < rows.length; r++) {
     const cols = rows[r];
     if (!cols || cols.length < 6) continue;
 
-    const rawTs = (cols[1] || '').trim();
-    // Parse DD/MM/YYYY HH:mm:ss or YYYY-MM-DD HH:mm
+    const rawTs = (cols[colMap.timestamp] || '').trim();
     let dateOnly = '';
     let timestamp = rawTs;
-    const dmyMatch = rawTs.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+    const dmyMatch = rawTs.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[T\s]+(\d{1,2}):(\d{2}))?/);
     if (dmyMatch) {
       const dd = dmyMatch[1].padStart(2, '0');
       const mm = dmyMatch[2].padStart(2, '0');
@@ -766,27 +924,32 @@ export function parseAndStoreSheetCsv(csvText: string): number {
       const min = (dmyMatch[5] || '00').padStart(2, '0');
       dateOnly = `${yyyy}-${mm}-${dd}`;
       timestamp = `${dateOnly} ${hh}:${min}`;
-    } else if (/^\d{4}-\d{2}-\d{2}/.test(rawTs)) {
-      dateOnly = rawTs.slice(0, 10);
-      timestamp = rawTs.slice(0, 16);
+    } else if (/^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/.test(rawTs)) {
+      const ymdMatch = rawTs.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2}))?/);
+      if (ymdMatch) {
+        dateOnly = `${ymdMatch[1]}-${ymdMatch[2].padStart(2, '0')}-${ymdMatch[3].padStart(2, '0')}`;
+        timestamp = `${dateOnly} ${(ymdMatch[4] || '00').padStart(2, '0')}:${(ymdMatch[5] || '00').padStart(2, '0')}`;
+      }
     }
 
-    if (!dateOnly) continue;
+    const branchVal = (cols[colMap.branch] || '').trim();
+    const qualityVal = (cols[colMap.quality] || '').trim();
+    const staffVal = (cols[colMap.staff] || '').trim();
+    if (!dateOnly && !branchVal && !qualityVal && !staffVal) continue;
 
-    // Exact A-O column mapping matching Code.gs getDashboardData()
     parsedRecords.push({
       rowNumber: r + 1,
       timestamp,
       dateOnly,
-      branch: (cols[9] || '').trim(),
-      task: (cols[13] || '').trim(),
-      visitCount: (cols[14] || '').trim(),
-      quality: (cols[3] || '').trim(),
-      reason: (cols[4] || '').trim(),
-      staff: (cols[5] || '').trim(),
-      suggestions: (cols[6] || '').trim(),
-      customerName: (cols[10] || '').trim(),
-      contactNumber: (cols[11] || '').trim(),
+      branch: branchVal,
+      task: (cols[colMap.task] || '').trim(),
+      visitCount: (cols[colMap.visitCount] || '').trim(),
+      quality: qualityVal,
+      reason: (cols[colMap.reason] || '').trim(),
+      staff: staffVal,
+      suggestions: (cols[colMap.suggestions] || '').trim(),
+      customerName: (cols[colMap.customerName] || '').trim(),
+      contactNumber: (cols[colMap.contactNumber] || '').trim(),
     });
   }
 

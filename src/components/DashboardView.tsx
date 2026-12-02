@@ -101,6 +101,32 @@ function meanScore(records: FeedbackRecord[], field: 'quality' | 'staff'): numbe
   return vals.reduce((a, b) => a + b, 0) / vals.length;
 }
 
+const TASK_BAR_COLORS = [
+  '#3B82F6',
+  '#06B6D4',
+  '#8B5CF6',
+  '#10B981',
+  '#F59E0B',
+  '#EC4899',
+  '#6366F1',
+  '#14B8A6',
+];
+
+const VISIT_BAR_COLORS = ['#06B6D4', '#3B82F6', '#8B5CF6', '#10B981'];
+
+const BRANCH_SHARE_COLORS = [
+  '#3B82F6',
+  '#8B5CF6',
+  '#06B6D4',
+  '#10B981',
+  '#F59E0B',
+  '#EC4899',
+  '#6366F1',
+  '#14B8A6',
+  '#F97316',
+  '#EF4444',
+];
+
 export function DashboardView({
   lang,
   theme,
@@ -348,6 +374,48 @@ export function DashboardView({
     );
   }, [canonicalPieLabels, lang]);
 
+  const overallPieSummary = useMemo(() => {
+    const baseTiers = [...RATING_LABELS];
+    const allTiers = [...baseTiers, 'ඇගයීමක් නැත'];
+    const qualityRes = computeCounts(branchScopedRecords, 'quality', allTiers);
+    const staffRes = computeCounts(branchScopedRecords, 'staff', allTiers);
+
+    const hasUnratedQuality = qualityRes.counts[allTiers.length - 1] > 0;
+    const hasUnratedStaff = staffRes.counts[allTiers.length - 1] > 0;
+
+    const qualityTiers = hasUnratedQuality ? allTiers : baseTiers;
+    const staffTiers = hasUnratedStaff ? allTiers : baseTiers;
+
+    return {
+      qualityLabels: qualityTiers.map((lbl) =>
+        translateValue(lbl, RATING_TRANSLATIONS, lang)
+      ),
+      qualityCounts: hasUnratedQuality
+        ? qualityRes.counts
+        : qualityRes.counts.slice(0, baseTiers.length),
+      staffLabels: staffTiers.map((lbl) =>
+        translateValue(lbl, RATING_TRANSLATIONS, lang)
+      ),
+      staffCounts: hasUnratedStaff
+        ? staffRes.counts
+        : staffRes.counts.slice(0, baseTiers.length),
+    };
+  }, [branchScopedRecords, lang]);
+
+  const branchSharePieData = useMemo(() => {
+    const countsMap: Record<string, number> = {};
+    for (const r of branchScopedRecords) {
+      const b = r.branch.trim();
+      if (!b) continue;
+      countsMap[b] = (countsMap[b] || 0) + 1;
+    }
+    const sorted = Object.entries(countsMap).sort((a, b) => b[1] - a[1]);
+    return {
+      labels: sorted.map(([b]) => translateValue(b, BRANCH_TRANSLATIONS, lang)),
+      counts: sorted.map(([, c]) => c),
+    };
+  }, [branchScopedRecords, lang]);
+
   function handleResetFilters() {
     setYearFilter('all');
     setMonthFilter('all');
@@ -402,8 +470,8 @@ export function DashboardView({
       t.colIndex,
       t.colTimestamp,
       t.colBranch,
-      t.colTask,
       t.colVisits,
+      t.colTask,
       t.colQuality,
       t.colReason,
       t.colStaff,
@@ -426,8 +494,8 @@ export function DashboardView({
           idx + 1,
           rec.timestamp,
           translateValue(rec.branch, BRANCH_TRANSLATIONS, lang),
-          translateTaskValue(rec.task, lang),
           translateValue(rec.visitCount, VISIT_COUNT_TRANSLATIONS, lang),
+          translateTaskValue(rec.task, lang),
           translateValue(rec.quality, RATING_TRANSLATIONS, lang),
           rec.reason,
           translateValue(rec.staff, RATING_TRANSLATIONS, lang),
@@ -726,12 +794,14 @@ export function DashboardView({
               {
                 label: t.dashQualityLabel,
                 data: ratingOverviewData.qualityCounts,
-                color: '#0284C7',
+                color: '#38BDF8',
+                gradientTo: '#2563EB',
               },
               {
                 label: t.dashStaffLabel,
                 data: ratingOverviewData.staffCounts,
-                color: '#6366F1',
+                color: '#A78BFA',
+                gradientTo: '#7C3AED',
               },
             ]}
             ariaLabel={t.dashOverviewTitle}
@@ -755,12 +825,14 @@ export function DashboardView({
               {
                 label: t.dashQualityLabel,
                 data: branchRanking.map((b) => Number(b.quality.toFixed(2))),
-                color: '#0EA5E9',
+                color: '#22D3EE',
+                gradientTo: '#0284C7',
               },
               {
                 label: t.dashStaffLabel,
                 data: branchRanking.map((b) => Number(b.staff.toFixed(2))),
-                color: '#10B981',
+                color: '#34D399',
+                gradientTo: '#059669',
               },
             ]}
             ariaLabel={t.dashBranchCompareTitle}
@@ -784,7 +856,10 @@ export function DashboardView({
               {
                 label: t.dashResponsesUnit,
                 data: taskBreakdownData.counts,
-                color: '#4F46E5',
+                color: '#6366F1',
+                perBarColors: taskBreakdownData.labels.map(
+                  (_, idx) => TASK_BAR_COLORS[idx % TASK_BAR_COLORS.length]
+                ),
               },
             ]}
             ariaLabel={t.dashTaskBreakdownTitle}
@@ -807,7 +882,10 @@ export function DashboardView({
               {
                 label: t.dashQualityLabel,
                 data: visitInsightData.avgScores,
-                color: '#0D9488',
+                color: '#14B8A6',
+                perBarColors: visitInsightData.labels.map(
+                  (_, idx) => VISIT_BAR_COLORS[idx % VISIT_BAR_COLORS.length]
+                ),
               },
             ]}
             ariaLabel={t.dashVisitInsightTitle}
@@ -816,6 +894,86 @@ export function DashboardView({
             decimals={2}
           />
         </div>
+      </section>
+
+      {/* Executive Summary Pie Charts Showcase */}
+      <section className="print-section-charts glass-surface rounded-2xl p-5 sm:p-6">
+        <div className="pb-4 border-b border-slate-200/80 dark:border-slate-700/80 mb-5">
+          <h2 className="text-lg font-bold text-violet-800 dark:text-violet-300">
+            {t.dashSummaryPieSectionTitle}
+          </h2>
+          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+            {t.dashSummaryPieSectionDesc}
+          </p>
+        </div>
+
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-[340px] bg-slate-200/50 dark:bg-slate-800/40 rounded-xl animate-pulse"
+              />
+            ))}
+          </div>
+        ) : !branchScopedRecords.length ? (
+          <div className="py-10 text-center bg-slate-900/5 dark:bg-white/5 rounded-xl">
+            <p className="text-sm text-slate-600 dark:text-slate-300">{t.dashNoData}</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <article className="print-break-inside-avoid border border-slate-200/80 dark:border-sky-500/25 rounded-xl p-4 bg-white/85 dark:bg-slate-900/65">
+              <h3 className="text-sm font-bold text-blue-800 dark:text-sky-300 mb-3 text-center">
+                {t.dashOverallQualityPieTitle}
+              </h3>
+              <PatternPieChart
+                labels={overallPieSummary.qualityLabels}
+                counts={overallPieSummary.qualityCounts}
+                theme={theme}
+                unitLabel={t.dashResponsesUnit}
+                ariaLabel={t.dashOverallQualityPieTitle}
+                colors={[...RATING_COLORS]}
+                usePatterns={false}
+                cutout="40%"
+                heightClass="h-[310px]"
+              />
+            </article>
+
+            <article className="print-break-inside-avoid border border-slate-200/80 dark:border-violet-500/25 rounded-xl p-4 bg-white/85 dark:bg-slate-900/65">
+              <h3 className="text-sm font-bold text-violet-800 dark:text-violet-300 mb-3 text-center">
+                {t.dashOverallStaffPieTitle}
+              </h3>
+              <PatternPieChart
+                labels={overallPieSummary.staffLabels}
+                counts={overallPieSummary.staffCounts}
+                theme={theme}
+                unitLabel={t.dashResponsesUnit}
+                ariaLabel={t.dashOverallStaffPieTitle}
+                colors={[...RATING_COLORS]}
+                usePatterns={false}
+                cutout="40%"
+                heightClass="h-[310px]"
+              />
+            </article>
+
+            <article className="print-break-inside-avoid border border-slate-200/80 dark:border-teal-500/25 rounded-xl p-4 bg-white/85 dark:bg-slate-900/65">
+              <h3 className="text-sm font-bold text-teal-800 dark:text-teal-300 mb-3 text-center">
+                {t.dashBranchSharePieTitle}
+              </h3>
+              <PatternPieChart
+                labels={branchSharePieData.labels}
+                counts={branchSharePieData.counts}
+                theme={theme}
+                unitLabel={t.dashResponsesUnit}
+                ariaLabel={t.dashBranchSharePieTitle}
+                colors={BRANCH_SHARE_COLORS}
+                usePatterns={false}
+                cutout="40%"
+                heightClass="h-[310px]"
+              />
+            </article>
+          </div>
+        )}
       </section>
 
       {/* Branch Pie Charts Section */}
@@ -1039,6 +1197,7 @@ export function DashboardView({
             values={monthlyCounts}
             datasetLabel={t.dashResponsesUnit}
             barColor={theme === 'dark' ? '#38BDF8' : '#2563EB'}
+            barColorEnd={theme === 'dark' ? '#6366F1' : '#7C3AED'}
             theme={theme}
             ariaLabel={t.dashMonthlyTitle}
           />
@@ -1054,6 +1213,7 @@ export function DashboardView({
             values={annualStats.counts}
             datasetLabel={t.dashResponsesUnit}
             barColor={theme === 'dark' ? '#A78BFA' : '#7C3AED'}
+            barColorEnd={theme === 'dark' ? '#EC4899' : '#4F46E5'}
             theme={theme}
             ariaLabel={t.dashAnnualTitle}
           />
@@ -1091,8 +1251,8 @@ export function DashboardView({
                 <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.colIndex}</th>
                 <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.colTimestamp}</th>
                 <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.colBranch}</th>
-                <th className="py-2.5 px-3 font-semibold">{t.colTask}</th>
                 <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.colVisits}</th>
+                <th className="py-2.5 px-3 font-semibold">{t.colTask}</th>
                 <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.colQuality}</th>
                 <th className="py-2.5 px-3 font-semibold">{t.colReason}</th>
                 <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.colStaff}</th>
@@ -1123,11 +1283,11 @@ export function DashboardView({
                     <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-white whitespace-nowrap">
                       {translateValue(rec.branch, BRANCH_TRANSLATIONS, lang)}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-700 dark:text-slate-200 min-w-[160px]">
-                      {translateTaskValue(rec.task, lang)}
-                    </td>
                     <td className="py-2.5 px-3 text-slate-700 dark:text-slate-200 whitespace-nowrap">
                       {translateValue(rec.visitCount, VISIT_COUNT_TRANSLATIONS, lang)}
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-700 dark:text-slate-200 min-w-[160px]">
+                      {translateTaskValue(rec.task, lang)}
                     </td>
                     <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-cyan-200 whitespace-nowrap">
                       {translateValue(rec.quality, RATING_TRANSLATIONS, lang)}

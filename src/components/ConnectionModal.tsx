@@ -1,4 +1,4 @@
-import { ChangeEvent, useState } from 'react';
+import { ChangeEvent, useEffect, useState } from 'react';
 import { CheckCircle2, AlertCircle, X, Upload, Link2, Trash2 } from 'lucide-react';
 import {
   clearCustomCsvData,
@@ -26,6 +26,14 @@ export function ConnectionModal({
   const [statusMessage, setStatusMessage] = useState('');
   const [isError, setIsError] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setUrlInput(getStoredGasUrl() || getEnvGasUrl());
+      setStatusMessage('');
+      setIsError(false);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

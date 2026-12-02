@@ -335,6 +335,13 @@ export interface UiStrings {
   catalogSavedLocalOnly: string;
   catalogMinOneError: string;
   catalogOtherTaskHint: string;
+
+  // Summary Pie Charts
+  dashSummaryPieSectionTitle: string;
+  dashSummaryPieSectionDesc: string;
+  dashOverallQualityPieTitle: string;
+  dashOverallStaffPieTitle: string;
+  dashBranchSharePieTitle: string;
 }
 
 export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
@@ -520,6 +527,12 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     catalogSavedLocalOnly: 'මෙම බ්‍රවුසරයේ සුරැකිණි. සියලු QR පරිශීලකයින්ටද යාවත්කාලීන වීමට නව Code.gs එක Deploy කරන්න.',
     catalogMinOneError: 'අවම වශයෙන් අංශ 1ක් සහ කාර්යයන් 1ක්වත් තිබිය යුතුය.',
     catalogOtherTaskHint: '“වෙනත්” තේරීම තබා ගැනීමෙන් පාරිභෝගිකයින්ට අතින් කාර්යය ලිවීමේ පහසුකම දිගටම ලැබේ.',
+
+    dashSummaryPieSectionTitle: 'සමස්ත ප්‍රතිශත විශ්ලේෂණය (Pie Charts)',
+    dashSummaryPieSectionDesc: 'සේවා ගුණාත්මකභාවය, කාර්ය මණ්ඩල හැසිරීම සහ ශාඛා අනුව ප්‍රතිචාර බෙදී යාම.',
+    dashOverallQualityPieTitle: 'සේවා ගුණාත්මකභාවයේ ප්‍රතිශත',
+    dashOverallStaffPieTitle: 'කාර්ය මණ්ඩල හැසිරීමේ ප්‍රතිශත',
+    dashBranchSharePieTitle: 'ශාඛා අනුව ප්‍රතිචාර ප්‍රතිශත',
   },
 
   en: {
@@ -704,6 +717,12 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     catalogSavedLocalOnly: 'Saved in this browser. Deploy the updated Code.gs to sync changes across all QR users.',
     catalogMinOneError: 'Please keep at least 1 branch and 1 task in the lists.',
     catalogOtherTaskHint: 'Keeping "වෙනත්" (Other) lets citizens enter a custom task description when selected.',
+
+    dashSummaryPieSectionTitle: 'Executive Summary Share (Pie Charts)',
+    dashSummaryPieSectionDesc: 'Proportion breakdown across overall service quality, staff behaviour, and participating branches.',
+    dashOverallQualityPieTitle: 'Overall Service Quality Share',
+    dashOverallStaffPieTitle: 'Overall Staff Behaviour Share',
+    dashBranchSharePieTitle: 'Responses by Branch Share',
   },
 
   ta: {
@@ -888,5 +907,11 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     catalogSavedLocalOnly: 'இந்த உலாவியில் சேமிக்கப்பட்டது. அனைத்து QR பயனர்களுக்கும் ஒத்திசைக்க புதிய Code.gs ஐ Deploy செய்யவும்.',
     catalogMinOneError: 'குறைந்தது 1 பிரிவு மற்றும் 1 பணி இருக்க வேண்டும்.',
     catalogOtherTaskHint: '"වෙනත්" (மற்றவை) விருப்பத்தை வைத்திருப்பது பயனர்கள் தனிப்பயன் பணியை உள்ளிட உதவும்.',
+
+    dashSummaryPieSectionTitle: 'ஒட்டுமொத்த சதவீதப் பகுப்பாய்வு (Pie Charts)',
+    dashSummaryPieSectionDesc: 'சேவைத் தரம், ஊழியர் நடத்தை மற்றும் பிரிவு வாரியான கருத்துப் பகிர்வு.',
+    dashOverallQualityPieTitle: 'சேவைத் தரத்தின் சதவீதம்',
+    dashOverallStaffPieTitle: 'ஊழியர் நடத்தையின் சதவீதம்',
+    dashBranchSharePieTitle: 'பிரிவு வாரியான கருத்துப் பகிர்வு',
   },
 };

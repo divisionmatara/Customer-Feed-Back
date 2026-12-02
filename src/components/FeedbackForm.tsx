@@ -1,8 +1,10 @@
 import { FormEvent, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Database,
   QrCode,
   RotateCcw,
   Send,
@@ -28,6 +30,7 @@ interface FeedbackFormProps {
   dataMode: DataSourceMode;
   catalog: FormCatalog;
   onSubmitted: () => void;
+  onOpenConnection: () => void;
   onOpenSetup: () => void;
   onOpenQr: () => void;
   onBackPortal: () => void;
@@ -130,6 +133,7 @@ export function FeedbackForm({
   dataMode,
   catalog,
   onSubmitted,
+  onOpenConnection,
   onOpenSetup,
   onOpenQr,
   onBackPortal,
@@ -253,13 +257,30 @@ export function FeedbackForm({
     'w-full min-h-[44px] px-3.5 py-2.5 bg-white/75 dark:bg-[#111928]/80 backdrop-blur-md border border-blue-200/80 dark:border-white/20 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40';
 
   if (submittedInfo) {
+    const isLiveSaved = submittedInfo.mode === 'live';
     return (
       <div className="max-w-2xl mx-auto py-10 px-4">
         <div className="glass-surface rounded-2xl p-8 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-500/25">
-            <CheckCircle2 className="w-7 h-7" />
+          <div
+            className={`w-14 h-14 rounded-2xl text-white flex items-center justify-center mx-auto mb-5 shadow-lg ${
+              isLiveSaved
+                ? 'bg-gradient-to-br from-emerald-500 to-teal-500 shadow-emerald-500/25'
+                : 'bg-gradient-to-br from-amber-500 to-orange-500 shadow-amber-500/25'
+            }`}
+          >
+            {isLiveSaved ? (
+              <CheckCircle2 className="w-7 h-7" />
+            ) : (
+              <AlertTriangle className="w-7 h-7" />
+            )}
           </div>
-          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mb-2">
+          <p
+            className={`text-xs font-semibold mb-2 ${
+              isLiveSaved
+                ? 'text-emerald-700 dark:text-emerald-300'
+                : 'text-amber-700 dark:text-amber-300'
+            }`}
+          >
             {t.formSuccessKicker}
           </p>
           <h2 className="text-2xl font-bold heading-gradient mb-2">
@@ -269,17 +290,42 @@ export function FeedbackForm({
             {t.formSuccessDesc}
           </p>
 
-          <div className="bg-white/40 dark:bg-white/10 border border-white/60 dark:border-white/20 rounded-xl p-4 mb-6 text-xs text-slate-800 dark:text-slate-200 flex items-center justify-center gap-3 flex-wrap">
-            <span className="font-semibold text-blue-700 dark:text-sky-300">
-              {submittedInfo.mode === 'live' ? t.formSavedLive : t.formSavedPreview}
-            </span>
-            {submittedInfo.number && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">
-                  {t.formSerialLabel}: #{submittedInfo.number}
-                </span>
-              </>
+          <div
+            className={`rounded-xl p-4 mb-6 text-xs flex flex-col items-center justify-center gap-2 border ${
+              isLiveSaved
+                ? 'bg-white/40 dark:bg-white/10 border-white/60 dark:border-white/20 text-slate-800 dark:text-slate-200'
+                : 'bg-amber-500/15 border-amber-500/40 text-amber-950 dark:text-amber-100'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-3 flex-wrap">
+              <span
+                className={`font-semibold ${
+                  isLiveSaved
+                    ? 'text-blue-700 dark:text-sky-300'
+                    : 'text-amber-800 dark:text-amber-200'
+                }`}
+              >
+                {isLiveSaved ? t.formSavedLive : t.formSavedPreview}
+              </span>
+              {submittedInfo.number && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">
+                    {t.formSerialLabel}: #{submittedInfo.number}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {!isLiveSaved && (
+              <button
+                type="button"
+                onClick={onOpenConnection}
+                className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-sky-300 underline underline-offset-2 cursor-pointer"
+              >
+                <Database className="w-3.5 h-3.5" />
+                {t.connectSheet}
+              </button>
             )}
           </div>
 
@@ -332,17 +378,27 @@ export function FeedbackForm({
       </div>
 
       {dataMode !== 'live' && (
-        <div className="glass-surface rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="glass-surface border-amber-400/50 dark:border-amber-400/35 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
             {t.formPreviewNotice}
           </p>
-          <button
-            type="button"
-            onClick={onOpenSetup}
-            className="text-xs font-semibold text-blue-700 dark:text-sky-300 underline underline-offset-2 whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
-          >
-            {t.formViewSetup}
-          </button>
+          <div className="flex items-center gap-3 shrink-0 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={onOpenConnection}
+              className="glass-button inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer"
+            >
+              <Database className="w-3.5 h-3.5" />
+              {t.connectSheet}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSetup}
+              className="text-xs font-semibold text-blue-700 dark:text-sky-300 underline underline-offset-2 whitespace-nowrap cursor-pointer"
+            >
+              {t.formViewSetup}
+            </button>
+          </div>
         </div>
       )}
 
