@@ -60,10 +60,11 @@ function getInitialView(): AppView {
     if (path === '/qr') return 'qr';
     if (path === '/dashboard') return 'dashboard';
     if (path === '/setup') return 'setup';
+    if (path === '/portal') return 'portal';
   } catch {
     // Ignore URL parsing errors
   }
-  return 'portal';
+  return 'feedback';
 }
 
 function getInitialLang(): LanguageCode {
@@ -90,7 +91,7 @@ function syncViewInUrl(view: AppView) {
   try {
     const url = new URL(window.location.href);
     const paramValue = view === 'feedback' ? 'form' : view;
-    if (paramValue === 'portal') {
+    if (view === 'feedback') {
       url.searchParams.delete('view');
     } else {
       url.searchParams.set('view', paramValue);
@@ -188,6 +189,7 @@ export default function App() {
   );
   const canAccessDashboard =
     isSessionValid || (previewBypass && dataMode !== 'live');
+  const isPublicTabShell = activeView === 'feedback' || activeView === 'qr';
 
   const navItems: Array<{
     id: AppView;
@@ -356,14 +358,16 @@ export default function App() {
         />
       </div>
 
-      {/* Desktop Fixed Dark Glass Sidebar */}
-      <aside className="no-print hidden lg:flex flex-col w-[272px] shrink-0 sticky top-0 h-screen z-20 sidebar-glass border-r">
-        {renderSidebarInner()}
-      </aside>
+      {/* Desktop Fixed Dark Glass Sidebar (Management Views Only) */}
+      {!isPublicTabShell && (
+        <aside className="no-print hidden lg:flex flex-col w-[272px] shrink-0 sticky top-0 h-screen z-20 sidebar-glass border-r">
+          {renderSidebarInner()}
+        </aside>
+      )}
 
-      {/* Mobile Slide-Out Drawer */}
+      {/* Mobile Slide-Out Drawer (Management Views Only) */}
       <AnimatePresence>
-        {isMobileMenuOpen && (
+        {!isPublicTabShell && isMobileMenuOpen && (
           <div className="no-print lg:hidden fixed inset-0 z-40 flex">
             <motion.div
               initial={{ opacity: 0 }}
@@ -388,52 +392,165 @@ export default function App() {
 
       {/* Main Content Shell */}
       <div className="relative z-10 flex-1 min-w-0 flex flex-col min-h-screen">
-        {/* Compact Mobile Top Header (<= 15% height) */}
-        <header className="no-print lg:hidden glass-surface border-x-0 border-t-0 sticky top-0 z-30">
-          <div className="px-4 h-14 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(true)}
-                aria-label={t.openMenu}
-                className="p-2 -ml-1 rounded-xl text-slate-800 dark:text-slate-100 hover:bg-slate-900/5 dark:hover:bg-white/10 cursor-pointer shrink-0"
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateTo('portal')}
-                className="text-sm font-bold text-slate-900 dark:text-white truncate text-left cursor-pointer"
-              >
-                {t.brandTitle}
-              </button>
-            </div>
+        {isPublicTabShell ? (
+          /* Public Kiosk / Tab Header: Displays ONLY Feedback Form & QR Code Tabs */
+          <header className="no-print glass-surface border-x-0 border-t-0 sticky top-0 z-30">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-3 min-w-0">
+                <div className="min-w-0">
+                  <span className="block text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                    {t.brandTitle}
+                  </span>
+                  <span className="block text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                    {t.brandSubtitle}
+                  </span>
+                </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() =>
-                  setLang(lang === 'si' ? 'en' : lang === 'en' ? 'ta' : 'si')
-                }
-                className="glass-button-subtle px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
-              >
-                {LANGUAGE_OPTIONS.find((l) => l.code === lang)?.short}
-              </button>
-              <button
-                type="button"
-                onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-                aria-label={t.themeLabel}
-                className="glass-button-subtle p-2 rounded-lg cursor-pointer"
-              >
-                {theme === 'light' ? (
-                  <Moon className="w-4 h-4" />
-                ) : (
-                  <Sun className="w-4 h-4 text-cyan-300" />
-                )}
-              </button>
+                {/* Mobile Compact Lang + Theme Controls */}
+                <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLang(lang === 'si' ? 'en' : lang === 'en' ? 'ta' : 'si')
+                    }
+                    className="glass-button-subtle px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    {LANGUAGE_OPTIONS.find((l) => l.code === lang)?.short}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                    aria-label={t.themeLabel}
+                    className="glass-button-subtle p-2 rounded-lg cursor-pointer"
+                  >
+                    {theme === 'light' ? (
+                      <Moon className="w-4 h-4" />
+                    ) : (
+                      <Sun className="w-4 h-4 text-cyan-300" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-3">
+                {/* 2-Tab Switcher: Feedback Form | QR Code */}
+                <div
+                  role="tablist"
+                  aria-label="Form and QR Views"
+                  className="inline-flex items-center p-1 bg-white/45 dark:bg-[#090D16]/70 border border-white/60 dark:border-white/15 rounded-xl w-full sm:w-auto"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeView === 'feedback'}
+                    onClick={() => navigateTo('feedback')}
+                    className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[38px] px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                      activeView === 'feedback'
+                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
+                        : 'text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-sky-300'
+                    }`}
+                  >
+                    <ClipboardCheck className="w-4 h-4 shrink-0" />
+                    <span>{t.navForm}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeView === 'qr'}
+                    onClick={() => navigateTo('qr')}
+                    className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[38px] px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                      activeView === 'qr'
+                        ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm'
+                        : 'text-slate-700 dark:text-slate-300 hover:text-violet-700 dark:hover:text-violet-300'
+                    }`}
+                  >
+                    <QrCode className="w-4 h-4 shrink-0" />
+                    <span>{t.navQr}</span>
+                  </button>
+                </div>
+
+                {/* Desktop Compact Lang + Theme Controls */}
+                <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                  <div className="inline-flex items-center p-0.5 bg-white/40 dark:bg-white/5 border border-white/60 dark:border-white/15 rounded-xl">
+                    {LANGUAGE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => setLang(opt.code)}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                          lang === opt.code
+                            ? 'bg-blue-600 text-white dark:bg-cyan-500/30 dark:text-cyan-200'
+                            : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                        }`}
+                      >
+                        {opt.short}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                    aria-label={t.themeLabel}
+                    className="glass-button-subtle p-2 rounded-xl cursor-pointer"
+                  >
+                    {theme === 'light' ? (
+                      <Moon className="w-4 h-4" />
+                    ) : (
+                      <Sun className="w-4 h-4 text-cyan-300" />
+                    )}
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
+        ) : (
+          /* Compact Mobile Top Header for Management Views */
+          <header className="no-print lg:hidden glass-surface border-x-0 border-t-0 sticky top-0 z-30">
+            <div className="px-4 h-14 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  aria-label={t.openMenu}
+                  className="p-2 -ml-1 rounded-xl text-slate-800 dark:text-slate-100 hover:bg-slate-900/5 dark:hover:bg-white/10 cursor-pointer shrink-0"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('portal')}
+                  className="text-sm font-bold text-slate-900 dark:text-white truncate text-left cursor-pointer"
+                >
+                  {t.brandTitle}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLang(lang === 'si' ? 'en' : lang === 'en' ? 'ta' : 'si')
+                  }
+                  className="glass-button-subtle px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                >
+                  {LANGUAGE_OPTIONS.find((l) => l.code === lang)?.short}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                  aria-label={t.themeLabel}
+                  className="glass-button-subtle p-2 rounded-lg cursor-pointer"
+                >
+                  {theme === 'light' ? (
+                    <Moon className="w-4 h-4" />
+                  ) : (
+                    <Sun className="w-4 h-4 text-cyan-300" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </header>
+        )}
 
         <main className="flex-1">
           <AnimatePresence mode="wait">
@@ -458,6 +575,7 @@ export default function App() {
                   lang={lang}
                   dataMode={dataMode}
                   catalog={formCatalog}
+                  showPortalBack={false}
                   onSubmitted={handleFeedbackSubmitted}
                   onOpenConnection={() => setIsConnectionOpen(true)}
                   onOpenSetup={() => navigateTo('setup')}
@@ -471,6 +589,7 @@ export default function App() {
                   lang={lang}
                   dataMode={dataMode}
                   refreshSignal={refreshSignal}
+                  showPortalBack={false}
                   onOpenFeedback={() => navigateTo('feedback')}
                   onOpenConnection={() => setIsConnectionOpen(true)}
                   onBackPortal={() => navigateTo('portal')}
@@ -516,31 +635,41 @@ export default function App() {
         <footer className="no-print glass-surface border-x-0 border-b-0 mt-10">
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
             <span>{t.footerText}</span>
-            <div className="flex items-center gap-3 flex-wrap justify-center">
-              <button
-                type="button"
-                onClick={() => navigateTo('feedback')}
-                className="hover:text-slate-900 dark:hover:text-white underline-offset-2 hover:underline cursor-pointer"
-              >
-                {t.navForm} (?view=form)
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => navigateTo('qr')}
-                className="hover:text-slate-900 dark:hover:text-white underline-offset-2 hover:underline cursor-pointer"
-              >
-                {t.navQr} (?view=qr)
-              </button>
-              <span aria-hidden="true">·</span>
+            {isPublicTabShell ? (
               <button
                 type="button"
                 onClick={() => navigateTo('dashboard')}
-                className="hover:text-slate-900 dark:hover:text-white underline-offset-2 hover:underline cursor-pointer"
+                className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline-offset-2 hover:underline cursor-pointer"
               >
-                {t.navDashboard} (?view=dashboard)
+                {t.navDashboard}
               </button>
-            </div>
+            ) : (
+              <div className="flex items-center gap-3 flex-wrap justify-center">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('feedback')}
+                  className="hover:text-slate-900 dark:hover:text-white underline-offset-2 hover:underline cursor-pointer"
+                >
+                  {t.navForm} (?view=form)
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('qr')}
+                  className="hover:text-slate-900 dark:hover:text-white underline-offset-2 hover:underline cursor-pointer"
+                >
+                  {t.navQr} (?view=qr)
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('dashboard')}
+                  className="hover:text-slate-900 dark:hover:text-white underline-offset-2 hover:underline cursor-pointer"
+                >
+                  {t.navDashboard} (?view=dashboard)
+                </button>
+              </div>
+            )}
           </div>
         </footer>
       </div>

@@ -29,6 +29,7 @@ interface FeedbackFormProps {
   lang: LanguageCode;
   dataMode: DataSourceMode;
   catalog: FormCatalog;
+  showPortalBack?: boolean;
   onSubmitted: () => void;
   onOpenConnection: () => void;
   onOpenSetup: () => void;
@@ -132,6 +133,7 @@ export function FeedbackForm({
   lang,
   dataMode,
   catalog,
+  showPortalBack = true,
   onSubmitted,
   onOpenConnection,
   onOpenSetup,
@@ -338,14 +340,16 @@ export function FeedbackForm({
               <RotateCcw className="w-4 h-4" />
               {t.formNewBtn}
             </button>
-            <button
-              type="button"
-              onClick={onBackPortal}
-              className="glass-button-subtle inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-sm font-medium rounded-xl whitespace-nowrap cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              {t.formBackPortal}
-            </button>
+            {showPortalBack && (
+              <button
+                type="button"
+                onClick={onBackPortal}
+                className="glass-button-subtle inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-sm font-medium rounded-xl whitespace-nowrap cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                {t.formBackPortal}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -367,14 +371,16 @@ export function FeedbackForm({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenQr}
-          className="glass-button-subtle inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-end cursor-pointer"
-        >
-          <QrCode className="w-4 h-4 text-violet-600 dark:text-violet-300" />
-          {t.navQr}
-        </button>
+        {showPortalBack && (
+          <button
+            type="button"
+            onClick={onOpenQr}
+            className="glass-button-subtle inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-end cursor-pointer"
+          >
+            <QrCode className="w-4 h-4 text-violet-600 dark:text-violet-300" />
+            {t.navQr}
+          </button>
+        )}
       </div>
 
       {dataMode !== 'live' && (

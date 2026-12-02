@@ -312,18 +312,31 @@ export function DashboardView({
     return { displayLabels, qualityCounts, staffCounts };
   }, [branchScopedRecords, lang]);
 
-  // Detailed Chart 3: Task Category Breakdown
+  // Detailed Chart 3: Task Category Breakdown (Column E: පැමිණි කාර්යය only)
   const taskBreakdownData = useMemo(() => {
+    const ratingSet = new Set<string>([
+      ...RATING_LABELS,
+      'සාමාන්යයි',
+      'ඇගයීමක් නැත',
+      'Excellent',
+      'Good',
+      'Average',
+      'Poor',
+      'Very Poor',
+      'Not Rated',
+    ]);
     const countsMap: Record<string, number> = {};
     for (const r of branchScopedRecords) {
       const raw = r.task.trim();
       if (!raw) continue;
-      const bucket = raw.startsWith('වෙනත්:') ? 'වෙනත්' : raw;
+      const normalizedAsRating = normalizeRating(raw);
+      if (ratingSet.has(raw) || ratingSet.has(normalizedAsRating)) continue;
+      const bucket = /^වෙනත්(?:\s*[:\-].*)?$/.test(raw) ? 'වෙනත්' : raw;
       countsMap[bucket] = (countsMap[bucket] || 0) + 1;
     }
     const sorted = Object.entries(countsMap)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 8);
+      .slice(0, 12);
     return {
       labels: sorted.map(([k]) => translateTaskValue(k, lang)),
       counts: sorted.map(([, c]) => c),

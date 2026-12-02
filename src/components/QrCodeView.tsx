@@ -25,6 +25,7 @@ interface QrCodeViewProps {
   lang: LanguageCode;
   dataMode: DataSourceMode;
   refreshSignal: number;
+  showPortalBack?: boolean;
   onOpenFeedback: () => void;
   onOpenConnection: () => void;
   onBackPortal: () => void;
@@ -34,6 +35,7 @@ export function QrCodeView({
   lang,
   dataMode,
   refreshSignal,
+  showPortalBack = true,
   onOpenFeedback,
   onOpenConnection,
   onBackPortal,
@@ -167,11 +169,11 @@ export function QrCodeView({
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={onBackPortal}
+          onClick={showPortalBack ? onBackPortal : onOpenFeedback}
           className="glass-button-subtle inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          {t.formBackPortal}
+          {showPortalBack ? t.formBackPortal : t.navForm}
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
