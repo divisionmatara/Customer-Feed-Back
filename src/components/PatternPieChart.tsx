@@ -24,6 +24,7 @@ interface PatternPieChartProps {
   heightClass?: string;
   printContainerClass?: string;
   isPrintMode?: boolean;
+  legendPosition?: 'bottom' | 'right';
 }
 
 function createPatternFill(
@@ -105,6 +106,7 @@ export function PatternPieChart({
   heightClass = 'h-[290px]',
   printContainerClass = 'print-branch-pie-box-sm',
   isPrintMode = false,
+  legendPosition = 'bottom',
 }: PatternPieChartProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartRef = useRef<Chart | null>(null);
@@ -132,6 +134,9 @@ export function PatternPieChart({
         : baseColor;
     });
 
+    const isManyItems = labels.length > 5;
+    const effectiveLegendPos = legendPosition;
+
     chartRef.current = new Chart(ctx, {
       type: 'pie',
       data: {
@@ -149,26 +154,40 @@ export function PatternPieChart({
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        devicePixelRatio: isPrintMode ? 2.5 : undefined,
         animation: false,
         cutout,
         layout: {
           padding: {
-            top: isPrintMode ? 2 : 8,
-            bottom: isPrintMode ? 2 : 8,
+            top: isPrintMode ? 2 : 6,
+            bottom: isPrintMode ? 2 : 6,
             left: 4,
             right: 4,
           },
         },
         plugins: {
           legend: {
-            position: 'bottom',
+            position: effectiveLegendPos,
+            align: effectiveLegendPos === 'right' ? 'center' : 'center',
             labels: {
               color: textColor,
-              padding: isPrintMode ? 5 : 10,
-              boxWidth: isPrintMode ? 10 : 14,
-              boxHeight: isPrintMode ? 8 : 11,
+              padding: isPrintMode
+                ? isManyItems
+                  ? 3
+                  : 4
+                : isManyItems
+                ? 5
+                : 9,
+              boxWidth: isPrintMode ? 8 : isManyItems ? 10 : 13,
+              boxHeight: isPrintMode ? 7 : isManyItems ? 8 : 10,
               font: {
-                size: isPrintMode ? 9.5 : 11,
+                size: isPrintMode
+                  ? isManyItems
+                    ? 8
+                    : 9
+                  : isManyItems
+                  ? 9.5
+                  : 11,
                 family:
                   'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
               },
@@ -267,7 +286,7 @@ export function PatternPieChart({
         chartRef.current = null;
       }
     };
-  }, [labels, counts, theme, unitLabel, colors, usePatterns, cutout, isPrintMode]);
+  }, [labels, counts, theme, unitLabel, colors, usePatterns, cutout, isPrintMode, legendPosition]);
 
   return (
     <div className={`relative w-full ${heightClass} ${printContainerClass}`}>

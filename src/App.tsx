@@ -334,7 +334,7 @@ export default function App() {
   );
 
   return (
-    <div className="relative min-h-screen flex bg-[#E0EAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100">
+    <div className="relative min-h-screen flex bg-[#E0EAFC] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 print:block print:min-h-0 print:bg-white print:text-slate-900">
       {/* Scenic Architectural Backdrop + Apple Frost / Obsidian Refraction Orbs Behind Glass */}
       <div
         aria-hidden="true"
@@ -391,7 +391,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* Main Content Shell */}
-      <div className="relative z-10 flex-1 min-w-0 flex flex-col min-h-screen">
+      <div className="relative z-10 flex-1 min-w-0 flex flex-col min-h-screen print:block print:min-h-0">
         {isPublicTabShell ? (
           /* Public Kiosk / Tab Header: Displays ONLY Feedback Form & QR Code Tabs */
           <header className="no-print glass-surface border-x-0 border-t-0 sticky top-0 z-30">

@@ -461,7 +461,13 @@ export function DashboardView({
   }, [printOrientation]);
 
   useEffect(() => {
+    if (!document.body.dataset.printMode) {
+      document.body.dataset.printMode = 'charts';
+    }
     const handleBeforePrint = () => {
+      if (!document.body.dataset.printMode) {
+        document.body.dataset.printMode = 'charts';
+      }
       setIsPrintActive(true);
     };
     const handleAfterPrint = () => {
@@ -475,6 +481,7 @@ export function DashboardView({
       if (printTimerRef.current !== null) {
         window.clearTimeout(printTimerRef.current);
       }
+      delete document.body.dataset.printMode;
       document.getElementById('mfg-print-page-style')?.remove();
     };
   }, []);
@@ -505,7 +512,7 @@ export function DashboardView({
       printTimerRef.current = window.setTimeout(() => {
         setIsPrintActive(false);
       }, 300);
-    }, 160);
+    }, 220);
   }
 
   const effectiveChartTheme: ThemeMode = isPrintActive ? 'light' : theme;
@@ -1100,6 +1107,7 @@ export function DashboardView({
                 cutout="40%"
                 heightClass="h-[310px]"
                 printContainerClass="print-pie-box-sm"
+                legendPosition={branchSharePieData.labels.length > 5 ? 'right' : 'bottom'}
               />
             </article>
           </div>

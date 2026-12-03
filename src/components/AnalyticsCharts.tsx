@@ -87,6 +87,16 @@ export function GroupedBarChart({
       ? 'rgba(148, 163, 184, 0.14)'
       : 'rgba(15, 23, 42, 0.12)';
 
+    const totalBars = labels.length * Math.max(1, datasets.length);
+    const isDenseVertical = !horizontal && (labels.length > 6 || totalBars > 10);
+    const isVeryDenseVertical = !horizontal && totalBars > 12;
+    const verticalMax =
+      !horizontal && maxValue === 5
+        ? isVeryDenseVertical
+          ? 6.15
+          : 5.7
+        : maxValue;
+
     const chart = new Chart(ctx, {
       type: 'bar',
       data: {
@@ -106,9 +116,9 @@ export function GroupedBarChart({
               ? ds.perBarColors
               : ds.color,
             borderWidth: 1,
-            borderRadius: isPrintMode ? 5 : 8,
+            borderRadius: isPrintMode ? 4 : 8,
             borderSkipped: false,
-            maxBarThickness: horizontal ? (isPrintMode ? 18 : 24) : isPrintMode ? 28 : 36,
+            maxBarThickness: horizontal ? (isPrintMode ? 18 : 24) : isPrintMode ? 26 : 36,
           };
         }),
       },
@@ -116,10 +126,11 @@ export function GroupedBarChart({
         indexAxis: horizontal ? 'y' : 'x',
         responsive: true,
         maintainAspectRatio: false,
+        devicePixelRatio: isPrintMode ? 2.5 : undefined,
         animation: false,
         layout: {
           padding: {
-            top: horizontal ? 4 : isPrintMode ? 18 : 24,
+            top: horizontal ? 4 : isPrintMode ? 10 : 14,
             right: horizontal ? 32 : 8,
           },
         },
@@ -136,7 +147,7 @@ export function GroupedBarChart({
               boxHeight: isPrintMode ? 8 : 10,
               padding: isPrintMode ? 8 : 14,
               font: {
-                size: isPrintMode ? 10 : 11,
+                size: isPrintMode ? 9.5 : 11,
                 weight: 'bold',
                 family:
                   'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
@@ -177,10 +188,17 @@ export function GroupedBarChart({
             },
             anchor: 'end',
             align: horizontal ? 'right' : 'top',
-            offset: isPrintMode ? 2 : 3,
+            rotation: isVeryDenseVertical ? -90 : isDenseVertical ? -45 : 0,
+            offset: isVeryDenseVertical ? 3 : isPrintMode ? 2 : 3,
             color: textColor,
             font: {
-              size: isPrintMode ? 9 : 10,
+              size: isPrintMode
+                ? isVeryDenseVertical
+                  ? 7.5
+                  : 8.5
+                : isVeryDenseVertical
+                ? 8.5
+                : 10,
               weight: 'bold',
               family: 'JetBrains Mono, monospace',
             },
@@ -196,9 +214,12 @@ export function GroupedBarChart({
             },
             ticks: {
               precision: decimals > 0 ? undefined : 0,
+              autoSkip: horizontal ? true : false,
+              maxRotation: !horizontal && labels.length > 5 ? 35 : 0,
+              minRotation: 0,
               color: tickColor,
               font: {
-                size: isPrintMode ? 9.5 : 11,
+                size: isPrintMode ? (isDenseVertical ? 8 : 9) : isDenseVertical ? 9.5 : 11,
                 family: horizontal
                   ? 'JetBrains Mono, monospace'
                   : 'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
@@ -207,16 +228,25 @@ export function GroupedBarChart({
           },
           y: {
             beginAtZero: true,
-            ...(!horizontal && maxValue ? { max: maxValue } : {}),
+            ...(verticalMax ? { max: verticalMax } : {}),
+            ...(!horizontal && !verticalMax ? { grace: '14%' } : {}),
             grid: {
               display: !horizontal,
               color: gridColor,
             },
             ticks: {
               precision: decimals > 0 ? undefined : 0,
+              ...(!horizontal && maxValue === 5
+                ? {
+                    stepSize: 1,
+                    callback(value: string | number) {
+                      return Number(value) <= 5 ? value : '';
+                    },
+                  }
+                : {}),
               color: tickColor,
               font: {
-                size: isPrintMode ? 9.5 : 11,
+                size: isPrintMode ? 9 : 11,
                 family: !horizontal
                   ? 'JetBrains Mono, monospace'
                   : 'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',

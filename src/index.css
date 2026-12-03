@@ -238,19 +238,38 @@
   }
 
   .print-chart-box-sm {
-    height: 178px !important;
+    height: 188px !important;
   }
 
   .print-pie-box-sm {
-    height: 192px !important;
+    height: 224px !important;
   }
 
   .print-branch-pie-box-sm {
-    height: 198px !important;
+    height: 204px !important;
   }
 
   .print-trend-box-sm {
-    height: 172px !important;
+    height: 178px !important;
+  }
+
+  .print-chart-box-sm,
+  .print-pie-box-sm,
+  .print-branch-pie-box-sm,
+  .print-trend-box-sm {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .print-chart-box-sm canvas,
+  .print-pie-box-sm canvas,
+  .print-branch-pie-box-sm canvas,
+  .print-trend-box-sm canvas {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    display: block !important;
   }
 
   .print-table-expand {

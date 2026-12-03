@@ -82,9 +82,10 @@ export function TrendBarChart({
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        devicePixelRatio: isPrintMode ? 2.5 : undefined,
         animation: false,
         layout: {
-          padding: { top: isPrintMode ? 16 : 22 },
+          padding: { top: isPrintMode ? 18 : 22 },
         },
         plugins: {
           legend: { display: false },
@@ -123,7 +124,7 @@ export function TrendBarChart({
             ticks: {
               color: tickColor,
               font: {
-                size: isPrintMode ? 9.5 : 11,
+                size: isPrintMode ? 9 : 11,
                 family:
                   'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
               },
@@ -131,10 +132,11 @@ export function TrendBarChart({
           },
           y: {
             beginAtZero: true,
+            grace: '14%',
             ticks: {
               precision: 0,
               color: tickColor,
-              font: { size: isPrintMode ? 9.5 : 11, family: 'JetBrains Mono, monospace' },
+              font: { size: isPrintMode ? 9 : 11, family: 'JetBrains Mono, monospace' },
             },
             grid: {
               color: gridColor,
