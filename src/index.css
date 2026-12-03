@@ -144,17 +144,19 @@
   color: transparent;
 }
 
-/* Print Styles for A4 Landscape Executive & Details Reports + QR Poster */
+/* Print Styles for Minimal-Paper A4 Reports & QR Poster */
 @media print {
   @page {
     size: A4 landscape;
-    margin: 10mm;
+    margin: 7mm;
   }
 
+  html,
   body,
   .dark body {
     background: #ffffff !important;
     color: #0f172a !important;
+    font-size: 11px !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -195,8 +197,69 @@
     page-break-after: avoid;
   }
 
+  .print-container-compact {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-container-compact > * + * {
+    margin-top: 7px !important;
+  }
+
+  .print-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  .print-kpi-card {
+    padding: 6px 8px !important;
+    border-radius: 8px !important;
+  }
+
+  .print-grid-2 {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .print-grid-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .print-card-compact {
+    padding: 8px 10px !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .print-chart-box-sm {
+    height: 178px !important;
+  }
+
+  .print-pie-box-sm {
+    height: 192px !important;
+  }
+
+  .print-branch-pie-box-sm {
+    height: 198px !important;
+  }
+
+  .print-trend-box-sm {
+    height: 172px !important;
+  }
+
+  .print-table-expand {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
   body[data-print-mode="charts"] .print-section-details,
-  body[data-print-mode="charts"] .print-section-analytics {
+  body[data-print-mode="charts"] .print-charts-hide {
     display: none !important;
   }
 

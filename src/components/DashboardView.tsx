@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Download,
@@ -33,16 +33,22 @@ import {
   exportDashboardToWord,
 } from '../services/reportExport';
 import {
+  ChartPrintSelection,
   DashboardData,
   DataSourceMode,
   FeedbackRecord,
   FormCatalog,
   LanguageCode,
   PrintMode,
+  PrintOrientation,
   ThemeMode,
 } from '../types/feedback';
 import { GroupedBarChart } from './AnalyticsCharts';
 import { CatalogEditorModal } from './CatalogEditorModal';
+import {
+  ChartPrintModal,
+  EXECUTIVE_PRINT_SELECTION,
+} from './ChartPrintModal';
 import { ColorfulSelect } from './ColorfulSelect';
 import { PatternPieChart } from './PatternPieChart';
 import { TrendBarChart } from './TrendBarChart';
@@ -148,6 +154,14 @@ export function DashboardView({
   const [activeChartTab, setActiveChartTab] = useState<'quality' | 'staff'>('quality');
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printSelection, setPrintSelection] = useState<ChartPrintSelection>(
+    EXECUTIVE_PRINT_SELECTION
+  );
+  const [printOrientation, setPrintOrientation] =
+    useState<PrintOrientation>('landscape');
+  const [isPrintActive, setIsPrintActive] = useState(false);
+  const printTimerRef = useRef<number | null>(null);
 
   const [dashboardData, setDashboardData] = useState<DashboardData>({
     records: [],
@@ -429,6 +443,42 @@ export function DashboardView({
     };
   }, [branchScopedRecords, lang]);
 
+  const branchOptions = useMemo(() => {
+    return Array.from(
+      new Set([...dashboardData.branches, ...catalog.branches])
+    ).sort();
+  }, [dashboardData.branches, catalog.branches]);
+
+  useEffect(() => {
+    const styleId = 'mfg-print-page-style';
+    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = styleId;
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `@media print { @page { size: A4 ${printOrientation}; margin: 7mm; } }`;
+  }, [printOrientation]);
+
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      setIsPrintActive(true);
+    };
+    const handleAfterPrint = () => {
+      setIsPrintActive(false);
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+      if (printTimerRef.current !== null) {
+        window.clearTimeout(printTimerRef.current);
+      }
+      document.getElementById('mfg-print-page-style')?.remove();
+    };
+  }, []);
+
   function handleResetFilters() {
     setYearFilter('all');
     setMonthFilter('all');
@@ -443,11 +493,32 @@ export function DashboardView({
     }, 80);
   }
 
+  function handleExecuteChartPrint() {
+    document.body.dataset.printMode = 'charts';
+    setIsPrintModalOpen(false);
+    setIsPrintActive(true);
+    if (printTimerRef.current !== null) {
+      window.clearTimeout(printTimerRef.current);
+    }
+    printTimerRef.current = window.setTimeout(() => {
+      window.print();
+      printTimerRef.current = window.setTimeout(() => {
+        setIsPrintActive(false);
+      }, 300);
+    }, 160);
+  }
+
+  const effectiveChartTheme: ThemeMode = isPrintActive ? 'light' : theme;
+
   const periodLabel = `${yearFilter === 'all' ? t.dashAllYears : yearFilter} · ${
     monthFilter === 'all'
       ? t.dashAllMonths
       : MONTH_TRANSLATIONS.find((m) => m.value === monthFilter)?.[lang] || monthFilter
   }`;
+  const activeBranchLabel =
+    branchFilter === 'all'
+      ? t.dashAllBranches
+      : translateValue(branchFilter, BRANCH_TRANSLATIONS, lang);
 
   const exportPayload = {
     lang,
@@ -535,15 +606,18 @@ export function DashboardView({
   }
 
   return (
-    <div className="max-w-[1400px] mx-auto py-7 px-4 sm:px-6 space-y-6">
-      {/* Print-Only Institutional Header */}
-      <div className="print-only border-b-2 border-slate-900 pb-3 mb-4">
-        <h1 className="text-xl font-bold text-slate-900">
-          {t.brandTitle} — {t.dashTitle}
-        </h1>
-        <p className="text-xs text-slate-600 mt-1">
-          {periodLabel} · {t.dashKpiTotal}: {scopedSummary.total.toLocaleString('en-US')}
-        </p>
+    <div className="max-w-[1400px] mx-auto py-7 px-4 sm:px-6 space-y-6 print-container-compact">
+      {/* Print-Only Compact Institutional Header */}
+      <div className="print-only border-b border-slate-800 pb-1.5 mb-2">
+        <div className="flex items-baseline justify-between gap-4">
+          <h1 className="text-sm font-bold text-slate-900">
+            {t.brandTitle} — {t.dashTitle}
+          </h1>
+          <p className="text-[10px] font-medium text-slate-700 font-mono-tabular whitespace-nowrap">
+            {periodLabel} · {activeBranchLabel} · {t.dashKpiTotal}:{' '}
+            {scopedSummary.total.toLocaleString('en-US')}
+          </p>
+        </div>
       </div>
 
       {/* Page Heading & Export Actions */}
@@ -603,7 +677,7 @@ export function DashboardView({
           </button>
           <button
             type="button"
-            onClick={() => handleTriggerPrint('charts')}
+            onClick={() => setIsPrintModalOpen(true)}
             className="glass-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
@@ -635,9 +709,7 @@ export function DashboardView({
         <div className="no-print glass-surface border-amber-400/50 dark:border-amber-400/35 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-xs font-semibold text-amber-950 dark:text-amber-200">
-              {dataMode === 'csv'
-                ? 'CSV Mode — මෙම දත්ත පෙන්වන්නේ ආයාත කළ CSV ගොනුවෙන් සහ මෙම බ්‍රව්සරයෙන් පමණි (Google Sheet සජීවීව සම්බන්ධ නැත).'
-                : t.formPreviewNotice}
+              {dataMode === 'csv' ? t.csvModeNotice : t.formPreviewNotice}
             </p>
           </div>
           <button
@@ -716,14 +788,10 @@ export function DashboardView({
               value={branchFilter === 'all' ? '' : branchFilter}
               onChange={(val) => setBranchFilter(val || 'all')}
               placeholder={t.dashAllBranches}
-              options={Array.from(
-                new Set([...dashboardData.branches, ...catalog.branches])
-              )
-                .sort()
-                .map((b) => ({
-                  value: b,
-                  label: translateValue(b, BRANCH_TRANSLATIONS, lang),
-                }))}
+              options={branchOptions.map((b) => ({
+                value: b,
+                label: translateValue(b, BRANCH_TRANSLATIONS, lang),
+              }))}
             />
           </div>
 
@@ -750,61 +818,78 @@ export function DashboardView({
       </section>
 
       {/* 5-Column KPI Summary Strip */}
-      <section className="print-section-kpis grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="glass-surface rounded-2xl p-5">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+      <section
+        className={`print-section-kpis print-kpi-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 ${
+          !printSelection.kpiStrip ? 'print-charts-hide' : ''
+        }`}
+      >
+        <div className="glass-surface rounded-2xl p-5 print-kpi-card">
+          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
             {t.dashKpiTotal}
           </p>
-          <p className="text-2xl sm:text-3xl font-bold text-blue-700 dark:text-sky-300 font-mono-tabular mt-2">
+          <p className="text-2xl sm:text-3xl print:text-base font-bold text-blue-700 dark:text-sky-300 font-mono-tabular mt-2 print:mt-0.5">
             {isLoading ? '—' : scopedSummary.total.toLocaleString('en-US')}
           </p>
         </div>
 
-        <div className="glass-surface rounded-2xl p-5">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div className="glass-surface rounded-2xl p-5 print-kpi-card">
+          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
             {t.dashKpiAvgQuality}
           </p>
-          <p className="text-2xl sm:text-3xl font-bold text-cyan-700 dark:text-cyan-300 font-mono-tabular mt-2">
+          <p className="text-2xl sm:text-3xl print:text-base font-bold text-cyan-700 dark:text-cyan-300 font-mono-tabular mt-2 print:mt-0.5">
             {isLoading ? '—' : `${scopedSummary.averageQuality.toFixed(2)} / 5`}
           </p>
         </div>
 
-        <div className="glass-surface rounded-2xl p-5">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div className="glass-surface rounded-2xl p-5 print-kpi-card">
+          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
             {t.dashKpiAvgStaff}
           </p>
-          <p className="text-2xl sm:text-3xl font-bold text-violet-700 dark:text-violet-300 font-mono-tabular mt-2">
+          <p className="text-2xl sm:text-3xl print:text-base font-bold text-violet-700 dark:text-violet-300 font-mono-tabular mt-2 print:mt-0.5">
             {isLoading ? '—' : `${scopedSummary.averageStaff.toFixed(2)} / 5`}
           </p>
         </div>
 
-        <div className="glass-surface rounded-2xl p-5">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div className="glass-surface rounded-2xl p-5 print-kpi-card">
+          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
             {t.dashKpiSatisfactionRate}
           </p>
-          <p className="text-2xl sm:text-3xl font-bold text-emerald-700 dark:text-emerald-300 font-mono-tabular mt-2">
+          <p className="text-2xl sm:text-3xl print:text-base font-bold text-emerald-700 dark:text-emerald-300 font-mono-tabular mt-2 print:mt-0.5">
             {isLoading ? '—' : `${scopedSummary.satisfactionRate.toFixed(1)}%`}
           </p>
         </div>
 
-        <div className="glass-surface rounded-2xl p-5">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div className="glass-surface rounded-2xl p-5 print-kpi-card">
+          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
             {t.dashKpiBranches}
           </p>
-          <p className="text-2xl sm:text-3xl font-bold text-indigo-700 dark:text-indigo-300 font-mono-tabular mt-2">
+          <p className="text-2xl sm:text-3xl print:text-base font-bold text-indigo-700 dark:text-indigo-300 font-mono-tabular mt-2 print:mt-0.5">
             {isLoading ? '—' : scopedSummary.branchCount.toLocaleString('en-US')}
           </p>
         </div>
       </section>
 
       {/* Detailed Analytical Charts Grid (Reads 100% from Database Records) */}
-      <section className="print-section-charts grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section
+        className={`print-section-charts print-grid-2 grid grid-cols-1 lg:grid-cols-2 gap-6 ${
+          !printSelection.overviewChart &&
+          !printSelection.branchCompareChart &&
+          !printSelection.taskBreakdownChart &&
+          !printSelection.visitInsightChart
+            ? 'print-charts-hide'
+            : ''
+        }`}
+      >
         {/* Chart 1: Overall Rating Distribution */}
-        <div className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="text-base font-bold text-blue-800 dark:text-sky-300 mb-1">
+        <div
+          className={`glass-surface rounded-2xl p-5 sm:p-6 print-break-inside-avoid print-card-compact ${
+            !printSelection.overviewChart ? 'print-charts-hide' : ''
+          }`}
+        >
+          <h2 className="text-base print:text-xs font-bold text-blue-800 dark:text-sky-300 mb-1">
             {t.dashOverviewTitle}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">
+          <p className="no-print text-xs text-slate-600 dark:text-slate-300 mb-4">
             {t.dashOverviewDesc}
           </p>
           <GroupedBarChart
@@ -824,16 +909,21 @@ export function DashboardView({
               },
             ]}
             ariaLabel={t.dashOverviewTitle}
-            theme={theme}
+            theme={effectiveChartTheme}
+            isPrintMode={isPrintActive}
           />
         </div>
 
         {/* Chart 2: Branch Score Comparison */}
-        <div className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="text-base font-bold text-violet-800 dark:text-violet-300 mb-1">
+        <div
+          className={`glass-surface rounded-2xl p-5 sm:p-6 print-break-inside-avoid print-card-compact ${
+            !printSelection.branchCompareChart ? 'print-charts-hide' : ''
+          }`}
+        >
+          <h2 className="text-base print:text-xs font-bold text-violet-800 dark:text-violet-300 mb-1">
             {t.dashBranchCompareTitle}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">
+          <p className="no-print text-xs text-slate-600 dark:text-slate-300 mb-4">
             {t.dashBranchCompareDesc}
           </p>
           <GroupedBarChart
@@ -855,18 +945,23 @@ export function DashboardView({
               },
             ]}
             ariaLabel={t.dashBranchCompareTitle}
-            theme={theme}
+            theme={effectiveChartTheme}
+            isPrintMode={isPrintActive}
             maxValue={5}
             decimals={2}
           />
         </div>
 
         {/* Chart 3: Task Category Breakdown */}
-        <div className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="text-base font-bold text-indigo-800 dark:text-indigo-300 mb-1">
+        <div
+          className={`glass-surface rounded-2xl p-5 sm:p-6 print-break-inside-avoid print-card-compact ${
+            !printSelection.taskBreakdownChart ? 'print-charts-hide' : ''
+          }`}
+        >
+          <h2 className="text-base print:text-xs font-bold text-indigo-800 dark:text-indigo-300 mb-1">
             {t.dashTaskBreakdownTitle}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">
+          <p className="no-print text-xs text-slate-600 dark:text-slate-300 mb-4">
             {t.dashTaskBreakdownDesc}
           </p>
           <GroupedBarChart
@@ -882,17 +977,22 @@ export function DashboardView({
               },
             ]}
             ariaLabel={t.dashTaskBreakdownTitle}
-            theme={theme}
+            theme={effectiveChartTheme}
+            isPrintMode={isPrintActive}
             horizontal
           />
         </div>
 
         {/* Chart 4: Visit Count vs Satisfaction */}
-        <div className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="text-base font-bold text-teal-800 dark:text-teal-300 mb-1">
+        <div
+          className={`glass-surface rounded-2xl p-5 sm:p-6 print-break-inside-avoid print-card-compact ${
+            !printSelection.visitInsightChart ? 'print-charts-hide' : ''
+          }`}
+        >
+          <h2 className="text-base print:text-xs font-bold text-teal-800 dark:text-teal-300 mb-1">
             {t.dashVisitInsightTitle}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">
+          <p className="no-print text-xs text-slate-600 dark:text-slate-300 mb-4">
             {t.dashVisitInsightDesc}
           </p>
           <GroupedBarChart
@@ -908,7 +1008,8 @@ export function DashboardView({
               },
             ]}
             ariaLabel={t.dashVisitInsightTitle}
-            theme={theme}
+            theme={effectiveChartTheme}
+            isPrintMode={isPrintActive}
             maxValue={5}
             decimals={2}
           />
@@ -916,12 +1017,16 @@ export function DashboardView({
       </section>
 
       {/* Executive Summary Pie Charts Showcase */}
-      <section className="print-section-charts glass-surface rounded-2xl p-5 sm:p-6">
-        <div className="pb-4 border-b border-slate-200/80 dark:border-slate-700/80 mb-5">
-          <h2 className="text-lg font-bold text-violet-800 dark:text-violet-300">
+      <section
+        className={`print-section-charts glass-surface rounded-2xl p-5 sm:p-6 print-card-compact print-break-inside-avoid ${
+          !printSelection.summaryPies ? 'print-charts-hide' : ''
+        }`}
+      >
+        <div className="pb-4 print:pb-1.5 border-b border-slate-200/80 dark:border-slate-700/80 mb-5 print:mb-2">
+          <h2 className="text-lg print:text-xs font-bold text-violet-800 dark:text-violet-300">
             {t.dashSummaryPieSectionTitle}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+          <p className="no-print text-xs text-slate-600 dark:text-slate-300 mt-1">
             {t.dashSummaryPieSectionDesc}
           </p>
         </div>
@@ -940,69 +1045,133 @@ export function DashboardView({
             <p className="text-sm text-slate-600 dark:text-slate-300">{t.dashNoData}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <article className="print-break-inside-avoid border border-slate-200/80 dark:border-sky-500/25 rounded-xl p-4 bg-white/85 dark:bg-slate-900/65">
-              <h3 className="text-sm font-bold text-blue-800 dark:text-sky-300 mb-3 text-center">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 print-grid-3">
+            <article className="print-break-inside-avoid print-card-compact border border-slate-200/80 dark:border-sky-500/25 rounded-xl p-4 bg-white/85 dark:bg-slate-900/65">
+              <h3 className="text-sm print:text-[11px] font-bold text-blue-800 dark:text-sky-300 mb-3 print:mb-1 text-center">
                 {t.dashOverallQualityPieTitle}
               </h3>
               <PatternPieChart
                 labels={overallPieSummary.qualityLabels}
                 counts={overallPieSummary.qualityCounts}
-                theme={theme}
+                theme={effectiveChartTheme}
+                isPrintMode={isPrintActive}
                 unitLabel={t.dashResponsesUnit}
                 ariaLabel={t.dashOverallQualityPieTitle}
                 colors={[...RATING_COLORS]}
                 usePatterns={false}
                 cutout="40%"
                 heightClass="h-[310px]"
+                printContainerClass="print-pie-box-sm"
               />
             </article>
 
-            <article className="print-break-inside-avoid border border-slate-200/80 dark:border-violet-500/25 rounded-xl p-4 bg-white/85 dark:bg-slate-900/65">
-              <h3 className="text-sm font-bold text-violet-800 dark:text-violet-300 mb-3 text-center">
+            <article className="print-break-inside-avoid print-card-compact border border-slate-200/80 dark:border-violet-500/25 rounded-xl p-4 bg-white/85 dark:bg-slate-900/65">
+              <h3 className="text-sm print:text-[11px] font-bold text-violet-800 dark:text-violet-300 mb-3 print:mb-1 text-center">
                 {t.dashOverallStaffPieTitle}
               </h3>
               <PatternPieChart
                 labels={overallPieSummary.staffLabels}
                 counts={overallPieSummary.staffCounts}
-                theme={theme}
+                theme={effectiveChartTheme}
+                isPrintMode={isPrintActive}
                 unitLabel={t.dashResponsesUnit}
                 ariaLabel={t.dashOverallStaffPieTitle}
                 colors={[...RATING_COLORS]}
                 usePatterns={false}
                 cutout="40%"
                 heightClass="h-[310px]"
+                printContainerClass="print-pie-box-sm"
               />
             </article>
 
-            <article className="print-break-inside-avoid border border-slate-200/80 dark:border-teal-500/25 rounded-xl p-4 bg-white/85 dark:bg-slate-900/65">
-              <h3 className="text-sm font-bold text-teal-800 dark:text-teal-300 mb-3 text-center">
+            <article className="print-break-inside-avoid print-card-compact border border-slate-200/80 dark:border-teal-500/25 rounded-xl p-4 bg-white/85 dark:bg-slate-900/65">
+              <h3 className="text-sm print:text-[11px] font-bold text-teal-800 dark:text-teal-300 mb-3 print:mb-1 text-center">
                 {t.dashBranchSharePieTitle}
               </h3>
               <PatternPieChart
                 labels={branchSharePieData.labels}
                 counts={branchSharePieData.counts}
-                theme={theme}
+                theme={effectiveChartTheme}
+                isPrintMode={isPrintActive}
                 unitLabel={t.dashResponsesUnit}
                 ariaLabel={t.dashBranchSharePieTitle}
                 colors={BRANCH_SHARE_COLORS}
                 usePatterns={false}
                 cutout="40%"
                 heightClass="h-[310px]"
+                printContainerClass="print-pie-box-sm"
               />
             </article>
           </div>
         )}
       </section>
 
+      {/* Monthly & Annual Trend Charts */}
+      <section
+        className={`print-section-charts print-grid-2 grid grid-cols-1 lg:grid-cols-2 gap-6 ${
+          !printSelection.monthlyTrendChart && !printSelection.annualTrendChart
+            ? 'print-charts-hide'
+            : ''
+        }`}
+      >
+        {/* Monthly Comparison */}
+        <div
+          className={`glass-surface rounded-2xl p-5 sm:p-6 print-break-inside-avoid print-card-compact ${
+            !printSelection.monthlyTrendChart ? 'print-charts-hide' : ''
+          }`}
+        >
+          <h2 className="text-base print:text-xs font-bold text-cyan-800 dark:text-cyan-300 mb-4 print:mb-1">
+            {t.dashMonthlyTitle}
+          </h2>
+          <TrendBarChart
+            labels={SHORT_MONTHS[lang]}
+            values={monthlyCounts}
+            datasetLabel={t.dashResponsesUnit}
+            barColor={effectiveChartTheme === 'dark' ? '#38BDF8' : '#2563EB'}
+            barColorEnd={effectiveChartTheme === 'dark' ? '#6366F1' : '#7C3AED'}
+            theme={effectiveChartTheme}
+            isPrintMode={isPrintActive}
+            ariaLabel={t.dashMonthlyTitle}
+          />
+        </div>
+
+        {/* Annual Comparison */}
+        <div
+          className={`glass-surface rounded-2xl p-5 sm:p-6 print-break-inside-avoid print-card-compact ${
+            !printSelection.annualTrendChart ? 'print-charts-hide' : ''
+          }`}
+        >
+          <h2 className="text-base print:text-xs font-bold text-violet-800 dark:text-violet-300 mb-4 print:mb-1">
+            {t.dashAnnualTitle}
+          </h2>
+          <TrendBarChart
+            labels={annualStats.years}
+            values={annualStats.counts}
+            datasetLabel={t.dashResponsesUnit}
+            barColor={effectiveChartTheme === 'dark' ? '#A78BFA' : '#7C3AED'}
+            barColorEnd={effectiveChartTheme === 'dark' ? '#EC4899' : '#4F46E5'}
+            theme={effectiveChartTheme}
+            isPrintMode={isPrintActive}
+            ariaLabel={t.dashAnnualTitle}
+          />
+        </div>
+      </section>
+
       {/* Branch Pie Charts Section */}
-      <section className="print-section-charts glass-surface rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-700/80 mb-5">
+      <section
+        className={`print-section-charts glass-surface rounded-2xl p-5 sm:p-6 print-card-compact ${
+          !printSelection.branchPies ? 'print-charts-hide' : ''
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 print:pb-1.5 border-b border-slate-200/80 dark:border-slate-700/80 mb-5 print:mb-2">
           <div>
-            <h2 className="text-lg font-bold text-blue-800 dark:text-sky-300">
-              {t.dashPieSectionTitle}
+            <h2 className="text-lg print:text-xs font-bold text-blue-800 dark:text-sky-300">
+              {t.dashPieSectionTitle}{' '}
+              <span className="print-only inline text-[10px] font-medium text-slate-600">
+                — {activeChartTab === 'quality' ? t.dashQualityLabel : t.dashStaffLabel}
+              </span>
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+            <p className="no-print text-xs text-slate-600 dark:text-slate-300 mt-1">
               {t.dashPieSectionDesc}
             </p>
           </div>
@@ -1047,7 +1216,7 @@ export function DashboardView({
             <p className="text-sm text-slate-600 dark:text-slate-300">{t.dashNoData}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 print-grid-3">
             {activeBranches.map((branchName) => {
               const branchRecs = branchScopedRecords.filter((r) => r.branch === branchName);
               if (!branchRecs.length) return null;
@@ -1061,18 +1230,18 @@ export function DashboardView({
               return (
                 <article
                   key={`${activeChartTab}-${branchName}`}
-                  className="print-break-inside-avoid border border-slate-200/80 dark:border-cyan-500/20 rounded-xl p-4 sm:p-5 bg-white/85 dark:bg-slate-900/65"
+                  className="print-break-inside-avoid print-card-compact border border-slate-200/80 dark:border-cyan-500/20 rounded-xl p-4 sm:p-5 bg-white/85 dark:bg-slate-900/65"
                 >
-                  <div className="flex items-baseline justify-between gap-3 mb-3">
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <div className="flex items-baseline justify-between gap-2 mb-3 print:mb-1">
+                    <h3 className="text-base print:text-[11px] font-bold text-slate-900 dark:text-white truncate">
                       {translateValue(branchName, BRANCH_TRANSLATIONS, lang)}
                     </h3>
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300 font-mono-tabular whitespace-nowrap">
+                    <span className="text-xs print:text-[10px] font-medium text-slate-600 dark:text-slate-300 font-mono-tabular whitespace-nowrap">
                       {t.dashTotalResponses}: {total.toLocaleString('en-US')}
                     </span>
                   </div>
 
-                  <div className="bg-slate-50/90 dark:bg-slate-950/55 border border-slate-200/80 dark:border-slate-700/80 rounded-lg p-3 mb-4 space-y-1.5 text-xs">
+                  <div className="no-print bg-slate-50/90 dark:bg-slate-950/55 border border-slate-200/80 dark:border-slate-700/80 rounded-lg p-3 mb-4 space-y-1.5 text-xs">
                     {canonicalPieLabels.map((canonLabel, idx) => {
                       const count = counts[idx] || 0;
                       const pct = total > 0 ? (count / total) * 100 : 0;
@@ -1101,9 +1270,11 @@ export function DashboardView({
                   <PatternPieChart
                     labels={displayPieLabels}
                     counts={counts}
-                    theme={theme}
+                    theme={effectiveChartTheme}
+                    isPrintMode={isPrintActive}
                     unitLabel={t.dashResponsesUnit}
                     ariaLabel={`${branchName} ${activeChartTab}`}
+                    printContainerClass="print-branch-pie-box-sm"
                   />
                 </article>
               );
@@ -1112,26 +1283,36 @@ export function DashboardView({
         )}
       </section>
 
-      {/* Management Analytics: Ranking + Low Rating Reasons + Monthly/Annual Trends */}
-      <section className="print-section-analytics grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Management Analytics: Ranking + Low Rating Reasons */}
+      <section
+        className={`print-section-analytics print-grid-2 grid grid-cols-1 lg:grid-cols-2 gap-6 ${
+          !printSelection.rankingTable && !printSelection.lowReasonsTable
+            ? 'print-charts-hide'
+            : ''
+        }`}
+      >
         {/* Branch Performance Ranking */}
-        <div className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="text-base font-bold text-emerald-800 dark:text-emerald-300 mb-1">
+        <div
+          className={`glass-surface rounded-2xl p-5 sm:p-6 print-break-inside-avoid print-card-compact ${
+            !printSelection.rankingTable ? 'print-charts-hide' : ''
+          }`}
+        >
+          <h2 className="text-base print:text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-1">
             {t.dashRankingTitle}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">
+          <p className="no-print text-xs text-slate-600 dark:text-slate-300 mb-4">
             {t.dashRankingDesc}
           </p>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <table className="w-full text-left border-collapse text-xs sm:text-sm print:text-[10px]">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white/40 dark:bg-white/5">
-                  <th className="py-2.5 px-3 font-semibold">{t.colIndex}</th>
-                  <th className="py-2.5 px-3 font-semibold">{t.colBranch}</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">{t.colAvgQuality}</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">{t.colAvgStaff}</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">{t.colCount}</th>
+                  <th className="py-2.5 print:py-1 px-3 print:px-2 font-semibold">{t.colIndex}</th>
+                  <th className="py-2.5 print:py-1 px-3 print:px-2 font-semibold">{t.colBranch}</th>
+                  <th className="py-2.5 print:py-1 px-3 print:px-2 font-semibold text-right">{t.colAvgQuality}</th>
+                  <th className="py-2.5 print:py-1 px-3 print:px-2 font-semibold text-right">{t.colAvgStaff}</th>
+                  <th className="py-2.5 print:py-1 px-3 print:px-2 font-semibold text-right">{t.colCount}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
@@ -1144,19 +1325,19 @@ export function DashboardView({
                 ) : (
                   branchRanking.map((item, idx) => (
                     <tr key={item.branch} className="hover:bg-white/35 dark:hover:bg-white/5">
-                      <td className="py-2.5 px-3 font-mono-tabular text-slate-500 dark:text-slate-400">
+                      <td className="py-2.5 print:py-1 px-3 print:px-2 font-mono-tabular text-slate-500 dark:text-slate-400">
                         {idx + 1}
                       </td>
-                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">
+                      <td className="py-2.5 print:py-1 px-3 print:px-2 font-semibold text-slate-900 dark:text-white">
                         {translateValue(item.branch, BRANCH_TRANSLATIONS, lang)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono-tabular font-semibold text-blue-700 dark:text-sky-300">
+                      <td className="py-2.5 print:py-1 px-3 print:px-2 text-right font-mono-tabular font-semibold text-blue-700 dark:text-sky-300">
                         {item.quality.toFixed(2)} / 5
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">
+                      <td className="py-2.5 print:py-1 px-3 print:px-2 text-right font-mono-tabular font-semibold text-violet-700 dark:text-violet-300">
                         {item.staff.toFixed(2)} / 5
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono-tabular text-slate-700 dark:text-slate-200">
+                      <td className="py-2.5 print:py-1 px-3 print:px-2 text-right font-mono-tabular text-slate-700 dark:text-slate-200">
                         {item.count.toLocaleString('en-US')}
                       </td>
                     </tr>
@@ -1168,11 +1349,15 @@ export function DashboardView({
         </div>
 
         {/* Low Rating Reasons */}
-        <div className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="text-base font-bold text-rose-700 dark:text-rose-300 mb-1">
+        <div
+          className={`glass-surface rounded-2xl p-5 sm:p-6 print-break-inside-avoid print-card-compact ${
+            !printSelection.lowReasonsTable ? 'print-charts-hide' : ''
+          }`}
+        >
+          <h2 className="text-base print:text-xs font-bold text-rose-700 dark:text-rose-300 mb-1">
             {t.dashLowReasonsTitle}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">
+          <p className="no-print text-xs text-slate-600 dark:text-slate-300 mb-4">
             {t.dashLowReasonsDesc}
           </p>
 
@@ -1181,21 +1366,21 @@ export function DashboardView({
               {t.dashNoLowReasons}
             </div>
           ) : (
-            <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <div className="overflow-x-auto max-h-[300px] overflow-y-auto print-table-expand">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm print:text-[10px]">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white/60 dark:bg-slate-900 sticky top-0">
-                    <th className="py-2.5 px-3 font-semibold">{t.colReason}</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">{t.colCount}</th>
+                    <th className="py-2.5 print:py-1 px-3 print:px-2 font-semibold">{t.colReason}</th>
+                    <th className="py-2.5 print:py-1 px-3 print:px-2 font-semibold text-right">{t.colCount}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
                   {lowRatingReasons.map(([reasonText, count]) => (
                     <tr key={reasonText} className="hover:bg-white/35 dark:hover:bg-white/5">
-                      <td className="py-2.5 px-3 text-slate-800 dark:text-slate-200">
+                      <td className="py-2.5 print:py-1 px-3 print:px-2 text-slate-800 dark:text-slate-200">
                         {reasonText}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono-tabular font-semibold text-rose-700 dark:text-rose-300">
+                      <td className="py-2.5 print:py-1 px-3 print:px-2 text-right font-mono-tabular font-semibold text-rose-700 dark:text-rose-300">
                         {count}
                       </td>
                     </tr>
@@ -1204,38 +1389,6 @@ export function DashboardView({
               </table>
             </div>
           )}
-        </div>
-
-        {/* Monthly Comparison */}
-        <div className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="text-base font-bold text-cyan-800 dark:text-cyan-300 mb-4">
-            {t.dashMonthlyTitle}
-          </h2>
-          <TrendBarChart
-            labels={SHORT_MONTHS[lang]}
-            values={monthlyCounts}
-            datasetLabel={t.dashResponsesUnit}
-            barColor={theme === 'dark' ? '#38BDF8' : '#2563EB'}
-            barColorEnd={theme === 'dark' ? '#6366F1' : '#7C3AED'}
-            theme={theme}
-            ariaLabel={t.dashMonthlyTitle}
-          />
-        </div>
-
-        {/* Annual Comparison */}
-        <div className="glass-surface rounded-2xl p-5 sm:p-6">
-          <h2 className="text-base font-bold text-violet-800 dark:text-violet-300 mb-4">
-            {t.dashAnnualTitle}
-          </h2>
-          <TrendBarChart
-            labels={annualStats.years}
-            values={annualStats.counts}
-            datasetLabel={t.dashResponsesUnit}
-            barColor={theme === 'dark' ? '#A78BFA' : '#7C3AED'}
-            barColorEnd={theme === 'dark' ? '#EC4899' : '#4F46E5'}
-            theme={theme}
-            ariaLabel={t.dashAnnualTitle}
-          />
         </div>
       </section>
 
@@ -1341,6 +1494,30 @@ export function DashboardView({
         authToken={authToken}
         onClose={() => setIsCatalogOpen(false)}
         onCatalogSaved={onCatalogSaved}
+      />
+
+      <ChartPrintModal
+        isOpen={isPrintModalOpen}
+        lang={lang}
+        yearFilter={yearFilter}
+        monthFilter={monthFilter}
+        branchFilter={branchFilter}
+        knownYears={knownYears}
+        branchOptions={branchOptions}
+        activeChartTab={activeChartTab}
+        printSelection={printSelection}
+        printOrientation={printOrientation}
+        matchingCount={scopedSummary.total}
+        activeBranchPieCount={activeBranches.length}
+        isPreparingPrint={isPrintActive}
+        onYearChange={setYearFilter}
+        onMonthChange={setMonthFilter}
+        onBranchChange={setBranchFilter}
+        onChartTabChange={setActiveChartTab}
+        onSelectionChange={setPrintSelection}
+        onOrientationChange={setPrintOrientation}
+        onClose={() => setIsPrintModalOpen(false)}
+        onPrint={handleExecuteChartPrint}
       />
     </div>
   );

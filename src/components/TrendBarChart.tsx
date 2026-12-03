@@ -20,6 +20,9 @@ interface TrendBarChartProps {
   barColorEnd?: string;
   ariaLabel: string;
   theme?: ThemeMode;
+  heightClass?: string;
+  printContainerClass?: string;
+  isPrintMode?: boolean;
 }
 
 export function TrendBarChart({
@@ -30,6 +33,9 @@ export function TrendBarChart({
   barColorEnd = '#6366F1',
   ariaLabel,
   theme = 'dark',
+  heightClass = 'h-[260px]',
+  printContainerClass = 'print-trend-box-sm',
+  isPrintMode = false,
 }: TrendBarChartProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartRef = useRef<Chart | null>(null);
@@ -45,12 +51,12 @@ export function TrendBarChart({
       chartRef.current = null;
     }
 
-    const isDark = theme === 'dark';
-    const labelColor = isDark ? '#F1F5F9' : '#1E293B';
-    const tickColor = isDark ? '#CBD5E1' : '#475569';
-    const gridColor = isDark
+    const effectiveDark = !isPrintMode && theme === 'dark';
+    const labelColor = effectiveDark ? '#F1F5F9' : '#0F172A';
+    const tickColor = effectiveDark ? '#CBD5E1' : '#334155';
+    const gridColor = effectiveDark
       ? 'rgba(148, 163, 184, 0.14)'
-      : 'rgba(15, 23, 42, 0.08)';
+      : 'rgba(15, 23, 42, 0.12)';
 
     const gradient = ctx.createLinearGradient(0, 0, 0, 260);
     gradient.addColorStop(0, barColor);
@@ -67,9 +73,9 @@ export function TrendBarChart({
             backgroundColor: gradient,
             borderColor: barColor,
             borderWidth: 1,
-            borderRadius: 8,
+            borderRadius: isPrintMode ? 5 : 8,
             borderSkipped: false,
-            maxBarThickness: 38,
+            maxBarThickness: isPrintMode ? 28 : 38,
           },
         ],
       },
@@ -78,17 +84,17 @@ export function TrendBarChart({
         maintainAspectRatio: false,
         animation: false,
         layout: {
-          padding: { top: 22 },
+          padding: { top: isPrintMode ? 16 : 22 },
         },
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: isDark
+            backgroundColor: effectiveDark
               ? 'rgba(9, 13, 22, 0.94)'
               : 'rgba(255, 255, 255, 0.96)',
-            titleColor: isDark ? '#F8FAFC' : '#0F172A',
-            bodyColor: isDark ? '#E2E8F0' : '#334155',
-            borderColor: isDark
+            titleColor: effectiveDark ? '#F8FAFC' : '#0F172A',
+            bodyColor: effectiveDark ? '#E2E8F0' : '#334155',
+            borderColor: effectiveDark
               ? 'rgba(96, 165, 250, 0.4)'
               : 'rgba(59, 130, 246, 0.25)',
             borderWidth: 1,
@@ -105,7 +111,7 @@ export function TrendBarChart({
             offset: 2,
             color: labelColor,
             font: {
-              size: 11,
+              size: isPrintMode ? 9.5 : 11,
               weight: 'bold',
               family: 'JetBrains Mono, monospace',
             },
@@ -117,7 +123,7 @@ export function TrendBarChart({
             ticks: {
               color: tickColor,
               font: {
-                size: 11,
+                size: isPrintMode ? 9.5 : 11,
                 family:
                   'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
               },
@@ -128,7 +134,7 @@ export function TrendBarChart({
             ticks: {
               precision: 0,
               color: tickColor,
-              font: { size: 11, family: 'JetBrains Mono, monospace' },
+              font: { size: isPrintMode ? 9.5 : 11, family: 'JetBrains Mono, monospace' },
             },
             grid: {
               color: gridColor,
@@ -138,16 +144,32 @@ export function TrendBarChart({
       },
     });
 
+    const handleResizeForPrint = () => {
+      chartRef.current?.resize();
+    };
+    const printMedia =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('print')
+        : null;
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      if (e.matches) handleResizeForPrint();
+    };
+
+    window.addEventListener('beforeprint', handleResizeForPrint);
+    printMedia?.addEventListener?.('change', handleMediaChange);
+
     return () => {
+      window.removeEventListener('beforeprint', handleResizeForPrint);
+      printMedia?.removeEventListener?.('change', handleMediaChange);
       if (chartRef.current) {
         chartRef.current.destroy();
         chartRef.current = null;
       }
     };
-  }, [labels, values, datasetLabel, barColor, barColorEnd, theme]);
+  }, [labels, values, datasetLabel, barColor, barColorEnd, theme, isPrintMode]);
 
   return (
-    <div className="relative w-full h-[260px]">
+    <div className={`relative w-full ${heightClass} ${printContainerClass}`}>
       <canvas ref={canvasRef} aria-label={ariaLabel} />
     </div>
   );

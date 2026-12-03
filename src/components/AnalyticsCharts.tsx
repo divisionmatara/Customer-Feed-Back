@@ -36,6 +36,8 @@ interface GroupedBarChartProps {
   maxValue?: number;
   decimals?: number;
   heightClass?: string;
+  printContainerClass?: string;
+  isPrintMode?: boolean;
 }
 
 function makeBarGradient(
@@ -61,6 +63,8 @@ export function GroupedBarChart({
   maxValue,
   decimals = 0,
   heightClass = 'h-[300px]',
+  printContainerClass = 'print-chart-box-sm',
+  isPrintMode = false,
 }: GroupedBarChartProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartRef = useRef<Chart | null>(null);
@@ -76,14 +80,14 @@ export function GroupedBarChart({
       chartRef.current = null;
     }
 
-    const isDark = theme === 'dark';
-    const textColor = isDark ? '#F1F5F9' : '#1E293B';
-    const tickColor = isDark ? '#CBD5E1' : '#475569';
-    const gridColor = isDark
+    const effectiveDark = !isPrintMode && theme === 'dark';
+    const textColor = effectiveDark ? '#F1F5F9' : '#0F172A';
+    const tickColor = effectiveDark ? '#CBD5E1' : '#334155';
+    const gridColor = effectiveDark
       ? 'rgba(148, 163, 184, 0.14)'
-      : 'rgba(15, 23, 42, 0.08)';
+      : 'rgba(15, 23, 42, 0.12)';
 
-    chartRef.current = new Chart(ctx, {
+    const chart = new Chart(ctx, {
       type: 'bar',
       data: {
         labels,
@@ -102,9 +106,9 @@ export function GroupedBarChart({
               ? ds.perBarColors
               : ds.color,
             borderWidth: 1,
-            borderRadius: 8,
+            borderRadius: isPrintMode ? 5 : 8,
             borderSkipped: false,
-            maxBarThickness: horizontal ? 24 : 36,
+            maxBarThickness: horizontal ? (isPrintMode ? 18 : 24) : isPrintMode ? 28 : 36,
           };
         }),
       },
@@ -115,8 +119,8 @@ export function GroupedBarChart({
         animation: false,
         layout: {
           padding: {
-            top: horizontal ? 6 : 24,
-            right: horizontal ? 34 : 8,
+            top: horizontal ? 4 : isPrintMode ? 18 : 24,
+            right: horizontal ? 32 : 8,
           },
         },
         plugins: {
@@ -128,11 +132,11 @@ export function GroupedBarChart({
               color: textColor,
               usePointStyle: true,
               pointStyle: 'circle',
-              boxWidth: 10,
-              boxHeight: 10,
-              padding: 14,
+              boxWidth: isPrintMode ? 8 : 10,
+              boxHeight: isPrintMode ? 8 : 10,
+              padding: isPrintMode ? 8 : 14,
               font: {
-                size: 11,
+                size: isPrintMode ? 10 : 11,
                 weight: 'bold',
                 family:
                   'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
@@ -140,12 +144,12 @@ export function GroupedBarChart({
             },
           },
           tooltip: {
-            backgroundColor: isDark
+            backgroundColor: effectiveDark
               ? 'rgba(9, 13, 22, 0.94)'
               : 'rgba(255, 255, 255, 0.96)',
-            titleColor: isDark ? '#F8FAFC' : '#0F172A',
-            bodyColor: isDark ? '#E2E8F0' : '#334155',
-            borderColor: isDark
+            titleColor: effectiveDark ? '#F8FAFC' : '#0F172A',
+            bodyColor: effectiveDark ? '#E2E8F0' : '#334155',
+            borderColor: effectiveDark
               ? 'rgba(96, 165, 250, 0.4)'
               : 'rgba(59, 130, 246, 0.25)',
             borderWidth: 1,
@@ -173,10 +177,10 @@ export function GroupedBarChart({
             },
             anchor: 'end',
             align: horizontal ? 'right' : 'top',
-            offset: 3,
+            offset: isPrintMode ? 2 : 3,
             color: textColor,
             font: {
-              size: 10,
+              size: isPrintMode ? 9 : 10,
               weight: 'bold',
               family: 'JetBrains Mono, monospace',
             },
@@ -194,7 +198,7 @@ export function GroupedBarChart({
               precision: decimals > 0 ? undefined : 0,
               color: tickColor,
               font: {
-                size: 11,
+                size: isPrintMode ? 9.5 : 11,
                 family: horizontal
                   ? 'JetBrains Mono, monospace'
                   : 'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
@@ -212,7 +216,7 @@ export function GroupedBarChart({
               precision: decimals > 0 ? undefined : 0,
               color: tickColor,
               font: {
-                size: 11,
+                size: isPrintMode ? 9.5 : 11,
                 family: !horizontal
                   ? 'JetBrains Mono, monospace'
                   : 'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
@@ -223,16 +227,34 @@ export function GroupedBarChart({
       },
     });
 
+    chartRef.current = chart;
+
+    const handleResizeForPrint = () => {
+      chartRef.current?.resize();
+    };
+    const printMedia =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('print')
+        : null;
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      if (e.matches) handleResizeForPrint();
+    };
+
+    window.addEventListener('beforeprint', handleResizeForPrint);
+    printMedia?.addEventListener?.('change', handleMediaChange);
+
     return () => {
+      window.removeEventListener('beforeprint', handleResizeForPrint);
+      printMedia?.removeEventListener?.('change', handleMediaChange);
       if (chartRef.current) {
         chartRef.current.destroy();
         chartRef.current = null;
       }
     };
-  }, [labels, datasets, theme, horizontal, maxValue, decimals]);
+  }, [labels, datasets, theme, horizontal, maxValue, decimals, isPrintMode]);
 
   return (
-    <div className={`relative w-full ${heightClass}`}>
+    <div className={`relative w-full ${heightClass} ${printContainerClass}`}>
       <canvas ref={canvasRef} aria-label={ariaLabel} />
     </div>
   );

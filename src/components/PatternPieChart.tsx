@@ -22,6 +22,8 @@ interface PatternPieChartProps {
   usePatterns?: boolean;
   cutout?: string;
   heightClass?: string;
+  printContainerClass?: string;
+  isPrintMode?: boolean;
 }
 
 function createPatternFill(
@@ -101,6 +103,8 @@ export function PatternPieChart({
   usePatterns = true,
   cutout = '0%',
   heightClass = 'h-[290px]',
+  printContainerClass = 'print-branch-pie-box-sm',
+  isPrintMode = false,
 }: PatternPieChartProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartRef = useRef<Chart | null>(null);
@@ -116,9 +120,9 @@ export function PatternPieChart({
       chartRef.current = null;
     }
 
-    const isDark = theme === 'dark';
-    const textColor = isDark ? '#E2E8F0' : '#1E293B';
-    const sliceBorder = isDark ? 'rgba(9, 13, 22, 0.9)' : '#FFFFFF';
+    const effectiveDark = !isPrintMode && theme === 'dark';
+    const textColor = effectiveDark ? '#E2E8F0' : '#0F172A';
+    const sliceBorder = effectiveDark ? 'rgba(9, 13, 22, 0.9)' : '#FFFFFF';
     const palette = colors && colors.length ? colors : [...RATING_COLORS];
 
     const sliceFills = labels.map((_, index) => {
@@ -148,18 +152,23 @@ export function PatternPieChart({
         animation: false,
         cutout,
         layout: {
-          padding: { top: 8, bottom: 8, left: 6, right: 6 },
+          padding: {
+            top: isPrintMode ? 2 : 8,
+            bottom: isPrintMode ? 2 : 8,
+            left: 4,
+            right: 4,
+          },
         },
         plugins: {
           legend: {
             position: 'bottom',
             labels: {
               color: textColor,
-              padding: 10,
-              boxWidth: 14,
-              boxHeight: 11,
+              padding: isPrintMode ? 5 : 10,
+              boxWidth: isPrintMode ? 10 : 14,
+              boxHeight: isPrintMode ? 8 : 11,
               font: {
-                size: 11,
+                size: isPrintMode ? 9.5 : 11,
                 family:
                   'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',
               },
@@ -176,7 +185,7 @@ export function PatternPieChart({
                       ? (dataset.backgroundColor[idx] as string)
                       : '#3B82F6',
                     fontColor: textColor,
-                    strokeStyle: isDark ? 'rgba(255,255,255,0.28)' : '#64748B',
+                    strokeStyle: effectiveDark ? 'rgba(255,255,255,0.28)' : '#475569',
                     lineWidth: 1,
                     hidden: !chart.getDataVisibility(idx),
                     index: idx,
@@ -186,12 +195,12 @@ export function PatternPieChart({
             },
           },
           tooltip: {
-            backgroundColor: isDark
+            backgroundColor: effectiveDark
               ? 'rgba(9, 13, 22, 0.94)'
               : 'rgba(255, 255, 255, 0.96)',
-            titleColor: isDark ? '#F8FAFC' : '#0F172A',
-            bodyColor: isDark ? '#E2E8F0' : '#334155',
-            borderColor: isDark
+            titleColor: effectiveDark ? '#F8FAFC' : '#0F172A',
+            bodyColor: effectiveDark ? '#E2E8F0' : '#334155',
+            borderColor: effectiveDark
               ? 'rgba(139, 92, 246, 0.45)'
               : 'rgba(59, 130, 246, 0.25)',
             borderWidth: 1,
@@ -223,7 +232,7 @@ export function PatternPieChart({
             color: '#ffffff',
             font: {
               weight: 'bold',
-              size: 11,
+              size: isPrintMode ? 9.5 : 11,
               family: 'JetBrains Mono, monospace',
             },
             textStrokeColor: 'rgba(9, 13, 22, 0.78)',
@@ -236,16 +245,32 @@ export function PatternPieChart({
       },
     });
 
+    const handleResizeForPrint = () => {
+      chartRef.current?.resize();
+    };
+    const printMedia =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('print')
+        : null;
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      if (e.matches) handleResizeForPrint();
+    };
+
+    window.addEventListener('beforeprint', handleResizeForPrint);
+    printMedia?.addEventListener?.('change', handleMediaChange);
+
     return () => {
+      window.removeEventListener('beforeprint', handleResizeForPrint);
+      printMedia?.removeEventListener?.('change', handleMediaChange);
       if (chartRef.current) {
         chartRef.current.destroy();
         chartRef.current = null;
       }
     };
-  }, [labels, counts, theme, unitLabel, colors, usePatterns, cutout]);
+  }, [labels, counts, theme, unitLabel, colors, usePatterns, cutout, isPrintMode]);
 
   return (
-    <div className={`relative w-full ${heightClass}`}>
+    <div className={`relative w-full ${heightClass} ${printContainerClass}`}>
       <canvas ref={canvasRef} aria-label={ariaLabel} />
     </div>
   );

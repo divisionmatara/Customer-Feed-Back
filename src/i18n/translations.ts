@@ -342,6 +342,40 @@ export interface UiStrings {
   dashOverallQualityPieTitle: string;
   dashOverallStaffPieTitle: string;
   dashBranchSharePieTitle: string;
+
+  // Chart Print Filter Modal & Mode Notice
+  csvModeNotice: string;
+  printModalTitle: string;
+  printModalDesc: string;
+  printPresetsLabel: string;
+  printPresetExecutive: string;
+  printPresetBarOnly: string;
+  printPresetAllCharts: string;
+  printPresetPiesOnly: string;
+  printDataFiltersTitle: string;
+  printChartsSelectTitle: string;
+  printOrientationLabel: string;
+  printLandscapeOpt: string;
+  printPortraitOpt: string;
+  printEstimateLabel: string;
+  printPagesUnit: string;
+  printNowBtn: string;
+  printPreparingBtn: string;
+  printSelectAll: string;
+  printClearAll: string;
+  printNoneSelectedError: string;
+  printItemKpis: string;
+  printItemOverview: string;
+  printItemBranchCompare: string;
+  printItemTaskBreakdown: string;
+  printItemVisitInsight: string;
+  printItemSummaryPies: string;
+  printItemMonthlyTrend: string;
+  printItemAnnualTrend: string;
+  printItemBranchPies: string;
+  printItemRanking: string;
+  printItemLowReasons: string;
+  printBranchPieTabLabel: string;
 }
 
 export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
@@ -533,6 +567,39 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     dashOverallQualityPieTitle: 'සේවා ගුණාත්මකභාවයේ ප්‍රතිශත',
     dashOverallStaffPieTitle: 'කාර්ය මණ්ඩල හැසිරීමේ ප්‍රතිශත',
     dashBranchSharePieTitle: 'ශාඛා අනුව ප්‍රතිචාර ප්‍රතිශත',
+
+    csvModeNotice: 'CSV Mode — මෙම දත්ත පෙන්වන්නේ ආයාත කළ CSV ගොනුවෙන් සහ මෙම බ්‍රව්සරයෙන් පමණි (Google Sheet සජීවීව සම්බන්ධ නැත).',
+    printModalTitle: 'Chart වාර්තාව පෙරා (Filter) Print කරන්න',
+    printModalDesc: 'අවශ්‍ය වර්ෂය/මාසය/ශාඛාව සහ මුද්‍රණය කළ යුතු Charts තෝරා අවම කඩදාසි ප්‍රමාණයකින් පැහැදිලිව Print හෝ PDF කරන්න.',
+    printPresetsLabel: 'ඉක්මන් සැකසුම් (Presets)',
+    printPresetExecutive: 'සාරාංශය (පිටු 1–2)',
+    printPresetBarOnly: 'Bar Charts පමණක් (පිටු 1)',
+    printPresetAllCharts: 'සියලුම Charts (සංයුක්ත)',
+    printPresetPiesOnly: 'Pie Charts පමණක්',
+    printDataFiltersTitle: 'දත්ත පෙරහන් (Data Filters)',
+    printChartsSelectTitle: 'Print කළ යුතු Charts තෝරන්න',
+    printOrientationLabel: 'පිටු දිශාව (Orientation)',
+    printLandscapeOpt: 'තිරස් (A4 Landscape — අවම පිටු)',
+    printPortraitOpt: 'සිරස් (A4 Portrait)',
+    printEstimateLabel: 'ඇස්තමේන්තු මුද්‍රණය',
+    printPagesUnit: 'A4 පිටු',
+    printNowBtn: 'තෝරාගත් Charts Print / PDF කරන්න',
+    printPreparingBtn: 'Print සඳහා සකසමින්...',
+    printSelectAll: 'සියල්ල තෝරන්න',
+    printClearAll: 'ඉවත් කරන්න',
+    printNoneSelectedError: 'මුද්‍රණය කිරීම සඳහා අවම වශයෙන් එක් Chart එකක් හෝ තෝරන්න.',
+    printItemKpis: 'KPI සාරාංශ කාඩ්පත් (5)',
+    printItemOverview: 'සමස්ත ඇගයීම් ව්‍යාප්තිය (Bar)',
+    printItemBranchCompare: 'ශාඛා අනුව ලකුණු සංසන්දනය (Bar)',
+    printItemTaskBreakdown: 'පැමිණි කාර්යය අනුව ප්‍රතිචාර (Bar)',
+    printItemVisitInsight: 'පැමිණි වාර ගණන අනුව තෘප්තිමත්භාවය (Bar)',
+    printItemSummaryPies: 'සමස්ත ප්‍රතිශත Pie Charts (3)',
+    printItemMonthlyTrend: 'මාසික ප්‍රතිචාර සංසන්දනය (Bar)',
+    printItemAnnualTrend: 'වාර්ෂික ප්‍රතිචාර සංසන්දනය (Bar)',
+    printItemBranchPies: 'ශාඛා අනුව Pattern Pie Charts',
+    printItemRanking: 'ශාඛා කාර්යසාධන ශ්‍රේණිගත කිරීම (වගුව)',
+    printItemLowReasons: 'අඩු ඇගයීම් සඳහා හේතු (වගුව)',
+    printBranchPieTabLabel: 'ශාඛා Pie Chart මාතෘකාව',
   },
 
   en: {
@@ -723,6 +790,39 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     dashOverallQualityPieTitle: 'Overall Service Quality Share',
     dashOverallStaffPieTitle: 'Overall Staff Behaviour Share',
     dashBranchSharePieTitle: 'Responses by Branch Share',
+
+    csvModeNotice: 'CSV Mode — Showing imported CSV data from browser storage only (not live Google Sheet).',
+    printModalTitle: 'Filter & Print Dashboard Charts',
+    printModalDesc: 'Filter by year, month, or branch and choose exactly which charts to print cleanly with minimal paper usage.',
+    printPresetsLabel: 'Quick Presets',
+    printPresetExecutive: 'Summary (1–2 Pages)',
+    printPresetBarOnly: 'Bar Charts Only (1 Page)',
+    printPresetAllCharts: 'All Charts (Compact)',
+    printPresetPiesOnly: 'Pie Charts Only',
+    printDataFiltersTitle: 'Data Scope Filters',
+    printChartsSelectTitle: 'Select Charts to Include',
+    printOrientationLabel: 'Page Orientation',
+    printLandscapeOpt: 'Landscape (A4 — Fewest Pages)',
+    printPortraitOpt: 'Portrait (A4 Vertical)',
+    printEstimateLabel: 'Estimated Print Output',
+    printPagesUnit: 'A4 pages',
+    printNowBtn: 'Print / Save Selected Charts PDF',
+    printPreparingBtn: 'Preparing Print Layout...',
+    printSelectAll: 'Select All',
+    printClearAll: 'Clear All',
+    printNoneSelectedError: 'Please select at least one chart or summary section to print.',
+    printItemKpis: 'KPI Summary Strip (5 Metrics)',
+    printItemOverview: 'Overall Rating Distribution (Bar)',
+    printItemBranchCompare: 'Branch Score Comparison (Bar)',
+    printItemTaskBreakdown: 'Responses by Task (Bar)',
+    printItemVisitInsight: 'Visit Frequency vs Satisfaction (Bar)',
+    printItemSummaryPies: 'Executive Summary Pie Charts (3)',
+    printItemMonthlyTrend: 'Monthly Response Volume (Bar)',
+    printItemAnnualTrend: 'Annual Response Volume (Bar)',
+    printItemBranchPies: 'Branch-Level Pattern Pie Charts',
+    printItemRanking: 'Branch Performance Ranking (Table)',
+    printItemLowReasons: 'Low-Rating Reasons (Table)',
+    printBranchPieTabLabel: 'Branch Pie Metric',
   },
 
   ta: {
@@ -913,5 +1013,38 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UiStrings> = {
     dashOverallQualityPieTitle: 'சேவைத் தரத்தின் சதவீதம்',
     dashOverallStaffPieTitle: 'ஊழியர் நடத்தையின் சதவீதம்',
     dashBranchSharePieTitle: 'பிரிவு வாரியான கருத்துப் பகிர்வு',
+
+    csvModeNotice: 'CSV நிலை — உலாவியில் இறக்குமதி செய்யப்பட்ட CSV தரவு மட்டுமே காட்டப்படுகிறது (நேரடி Google Sheet இணைப்பில்லை).',
+    printModalTitle: 'வரைபட அறிக்கையை வடிகட்டி அச்சிடவும்',
+    printModalDesc: 'தேவையான ஆண்டு/மாதம்/பிரிவு மற்றும் வரைபடங்களைத் தேர்ந்தெடுத்து குறைந்த காகிதத்தில் தெளிவாக அச்சிடவும்.',
+    printPresetsLabel: 'விரைவுத் தேர்வுகள்',
+    printPresetExecutive: 'சுருக்கம் (1–2 பக்கங்கள்)',
+    printPresetBarOnly: 'Bar வரைபடங்கள் மட்டும் (1 பக்கம்)',
+    printPresetAllCharts: 'அனைத்து வரைபடங்களும்',
+    printPresetPiesOnly: 'Pie வரைபடங்கள் மட்டும்',
+    printDataFiltersTitle: 'தரவு வடிகட்டிகள்',
+    printChartsSelectTitle: 'அச்சிட வேண்டிய வரைபடங்கள்',
+    printOrientationLabel: 'பக்க அமைப்பு',
+    printLandscapeOpt: 'கிடைமட்டம் (A4 Landscape — குறைந்த பக்கங்கள்)',
+    printPortraitOpt: 'செங்குத்து (A4 Portrait)',
+    printEstimateLabel: 'மதிப்பிடப்பட்ட அச்சு',
+    printPagesUnit: 'A4 பக்கங்கள்',
+    printNowBtn: 'தேர்ந்தெடுத்த வரைபடங்களை Print / PDF செய்க',
+    printPreparingBtn: 'அச்சுக்குத் தயாராகிறது...',
+    printSelectAll: 'அனைத்தையும் தேர்ந்தெடு',
+    printClearAll: 'அனைத்தையும் நீக்கு',
+    printNoneSelectedError: 'அச்சிட குறைந்தது ஒரு வரைபடத்தையாவது தேர்ந்தெடுக்கவும்.',
+    printItemKpis: 'KPI சுருக்க அட்டைகள் (5)',
+    printItemOverview: 'ஒட்டுமொத்த மதிப்பீட்டுப் பரவல் (Bar)',
+    printItemBranchCompare: 'பிரிவு மதிப்பெண் ஒப்பீடு (Bar)',
+    printItemTaskBreakdown: 'பணி வாரியான கருத்துகள் (Bar)',
+    printItemVisitInsight: 'வருகை எண்ணிக்கை & திருப்தி (Bar)',
+    printItemSummaryPies: 'ஒட்டுமொத்த சதவீத Pie Charts (3)',
+    printItemMonthlyTrend: 'மாதாந்திர கருத்து எண்ணிக்கை (Bar)',
+    printItemAnnualTrend: 'ஆண்டு வாரியான கருத்துகள் (Bar)',
+    printItemBranchPies: 'பிரிவு வாரியான Pattern Pie Charts',
+    printItemRanking: 'பிரிவு செயல்திறன் தரவரிசை (அட்டவணை)',
+    printItemLowReasons: 'குறைந்த மதிப்பீட்டுக் காரணங்கள் (அட்டவணை)',
+    printBranchPieTabLabel: 'பிரிவு Pie அளவு',
   },
 };

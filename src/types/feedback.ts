@@ -53,6 +53,23 @@ export type AppView = 'portal' | 'feedback' | 'qr' | 'dashboard' | 'setup';
 
 export type PrintMode = 'full' | 'charts' | 'details';
 
+export type PrintOrientation = 'landscape' | 'portrait';
+
+export type PrintChartKey =
+  | 'kpiStrip'
+  | 'overviewChart'
+  | 'branchCompareChart'
+  | 'taskBreakdownChart'
+  | 'visitInsightChart'
+  | 'summaryPies'
+  | 'monthlyTrendChart'
+  | 'annualTrendChart'
+  | 'branchPies'
+  | 'rankingTable'
+  | 'lowReasonsTable';
+
+export type ChartPrintSelection = Record<PrintChartKey, boolean>;
+
 export type LanguageCode = 'si' | 'en' | 'ta';
 
 export type ThemeMode = 'light' | 'dark';
