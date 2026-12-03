@@ -160,6 +160,7 @@ export function DashboardView({
   );
   const [printOrientation, setPrintOrientation] =
     useState<PrintOrientation>('landscape');
+  const printOrientationRef = useRef<PrintOrientation>('landscape');
   const [isPrintActive, setIsPrintActive] = useState(false);
   const printTimerRef = useRef<number | null>(null);
 
@@ -450,6 +451,7 @@ export function DashboardView({
   }, [dashboardData.branches, catalog.branches]);
 
   useEffect(() => {
+    printOrientationRef.current = printOrientation;
     const styleId = 'mfg-print-page-style';
     let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
     if (!styleEl) {
@@ -472,6 +474,11 @@ export function DashboardView({
     };
     const handleAfterPrint = () => {
       setIsPrintActive(false);
+      document.body.dataset.printMode = 'charts';
+      const styleEl = document.getElementById('mfg-print-page-style') as HTMLStyleElement | null;
+      if (styleEl) {
+        styleEl.textContent = `@media print { @page { size: A4 ${printOrientationRef.current}; margin: 7mm; } }`;
+      }
     };
     window.addEventListener('beforeprint', handleBeforePrint);
     window.addEventListener('afterprint', handleAfterPrint);
@@ -495,9 +502,24 @@ export function DashboardView({
 
   function handleTriggerPrint(mode: PrintMode) {
     document.body.dataset.printMode = mode;
-    setTimeout(() => {
+    const styleEl = document.getElementById('mfg-print-page-style') as HTMLStyleElement | null;
+    if (styleEl && mode === 'details') {
+      styleEl.textContent = '@media print { @page { size: A4 landscape; margin: 6mm; } }';
+    }
+    setIsPrintActive(true);
+    if (printTimerRef.current !== null) {
+      window.clearTimeout(printTimerRef.current);
+    }
+    printTimerRef.current = window.setTimeout(() => {
       window.print();
-    }, 80);
+      printTimerRef.current = window.setTimeout(() => {
+        setIsPrintActive(false);
+        document.body.dataset.printMode = 'charts';
+        if (styleEl) {
+          styleEl.textContent = `@media print { @page { size: A4 ${printOrientationRef.current}; margin: 7mm; } }`;
+        }
+      }, 300);
+    }, 150);
   }
 
   function handleExecuteChartPrint() {
@@ -1403,13 +1425,13 @@ export function DashboardView({
       </section>
 
       {/* Detailed Feedback Table */}
-      <section className="print-section-details glass-surface rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-4">
+      <section className="print-section-details glass-surface rounded-2xl p-5 sm:p-6 print:p-0 print:border-0 print:rounded-none">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-4 print:mb-2">
           <div>
-            <h2 className="text-lg font-bold text-blue-800 dark:text-sky-300">
+            <h2 className="text-lg print:text-xs font-bold text-blue-800 dark:text-sky-300 print:text-slate-900">
               {t.dashTableTitle}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 font-mono-tabular">
+            <p className="text-xs print:text-[10px] text-slate-600 dark:text-slate-300 print:text-slate-700 mt-0.5 font-mono-tabular">
               {t.dashShowingCount}: {tableRecords.length.toLocaleString('en-US')}
             </p>
           </div>
@@ -1426,8 +1448,8 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-700/80 rounded-xl bg-white/85 dark:bg-slate-950/60">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="print-details-wrapper overflow-x-auto border border-slate-200/80 dark:border-slate-700/80 rounded-xl bg-white/85 dark:bg-slate-950/60">
+          <table className="print-details-table w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-900/5 dark:bg-white/5 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
                 <th className="py-2.5 px-3 font-semibold whitespace-nowrap">{t.colIndex}</th>

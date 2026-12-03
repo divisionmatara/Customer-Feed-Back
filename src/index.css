@@ -277,6 +277,78 @@
     overflow: visible !important;
   }
 
+  .print-details-wrapper {
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-details-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    font-size: 8.2px !important;
+    line-height: 1.28 !important;
+  }
+
+  .print-details-table thead {
+    display: table-header-group !important;
+  }
+
+  .print-details-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-details-table th,
+  .print-details-table td {
+    min-width: 0 !important;
+    width: auto;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    padding: 3.5px 4px !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    background: transparent !important;
+    vertical-align: top !important;
+  }
+
+  .print-details-table thead th {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+
+  .print-details-table tbody tr:nth-child(even) {
+    background: #f8fafc !important;
+  }
+
+  .print-details-table th:nth-child(1),
+  .print-details-table td:nth-child(1) { width: 3%; }
+  .print-details-table th:nth-child(2),
+  .print-details-table td:nth-child(2) { width: 9.5%; }
+  .print-details-table th:nth-child(3),
+  .print-details-table td:nth-child(3) { width: 10%; }
+  .print-details-table th:nth-child(4),
+  .print-details-table td:nth-child(4) { width: 8.5%; }
+  .print-details-table th:nth-child(5),
+  .print-details-table td:nth-child(5) { width: 12%; }
+  .print-details-table th:nth-child(6),
+  .print-details-table td:nth-child(6) { width: 7%; }
+  .print-details-table th:nth-child(7),
+  .print-details-table td:nth-child(7) { width: 13%; }
+  .print-details-table th:nth-child(8),
+  .print-details-table td:nth-child(8) { width: 7%; }
+  .print-details-table th:nth-child(9),
+  .print-details-table td:nth-child(9) { width: 13.5%; }
+  .print-details-table th:nth-child(10),
+  .print-details-table td:nth-child(10) { width: 8.5%; }
+  .print-details-table th:nth-child(11),
+  .print-details-table td:nth-child(11) { width: 8%; }
+
   body[data-print-mode="charts"] .print-section-details,
   body[data-print-mode="charts"] .print-charts-hide {
     display: none !important;
