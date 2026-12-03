@@ -93,9 +93,27 @@ export function GroupedBarChart({
     const verticalMax =
       !horizontal && maxValue === 5
         ? isVeryDenseVertical
-          ? 6.15
-          : 5.7
+          ? 6.65
+          : 5.75
         : maxValue;
+
+    const splitCategoryLabel = (raw: string): string | string[] => {
+      if (raw.length <= 12 || !raw.includes(' ')) return raw;
+      const mid = Math.floor(raw.length / 2);
+      let bestIdx = -1;
+      let bestDist = Infinity;
+      for (let i = 0; i < raw.length; i++) {
+        if (raw[i] === ' ') {
+          const dist = Math.abs(i - mid);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        }
+      }
+      if (bestIdx <= 0) return raw;
+      return [raw.slice(0, bestIdx), raw.slice(bestIdx + 1)];
+    };
 
     const chart = new Chart(ctx, {
       type: 'bar',
@@ -194,7 +212,7 @@ export function GroupedBarChart({
             font: {
               size: isPrintMode
                 ? isVeryDenseVertical
-                  ? 7.5
+                  ? 7
                   : 8.5
                 : isVeryDenseVertical
                 ? 8.5
@@ -217,9 +235,16 @@ export function GroupedBarChart({
               autoSkip: horizontal ? true : false,
               maxRotation: !horizontal && labels.length > 5 ? 35 : 0,
               minRotation: 0,
+              ...(!horizontal && labels.length <= 6
+                ? {
+                    callback(_val: string | number, idx: number) {
+                      return splitCategoryLabel(labels[idx] ?? '');
+                    },
+                  }
+                : {}),
               color: tickColor,
               font: {
-                size: isPrintMode ? (isDenseVertical ? 8 : 9) : isDenseVertical ? 9.5 : 11,
+                size: isPrintMode ? (isDenseVertical ? 8 : 8.5) : isDenseVertical ? 9.5 : 10.5,
                 family: horizontal
                   ? 'JetBrains Mono, monospace'
                   : 'Public Sans, Noto Sans Sinhala, Noto Sans Tamil, sans-serif',

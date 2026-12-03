@@ -831,7 +831,7 @@ export function DashboardView({
         }`}
       >
         <div className="glass-surface rounded-2xl p-5 print-kpi-card">
-          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
+          <p className="text-xs print:text-[9.5px] font-semibold text-slate-600 dark:text-slate-300 truncate print:whitespace-normal print:overflow-visible print:leading-tight">
             {t.dashKpiTotal}
           </p>
           <p className="text-2xl sm:text-3xl print:text-base font-bold text-blue-700 dark:text-sky-300 font-mono-tabular mt-2 print:mt-0.5">
@@ -840,7 +840,7 @@ export function DashboardView({
         </div>
 
         <div className="glass-surface rounded-2xl p-5 print-kpi-card">
-          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
+          <p className="text-xs print:text-[9.5px] font-semibold text-slate-600 dark:text-slate-300 truncate print:whitespace-normal print:overflow-visible print:leading-tight">
             {t.dashKpiAvgQuality}
           </p>
           <p className="text-2xl sm:text-3xl print:text-base font-bold text-cyan-700 dark:text-cyan-300 font-mono-tabular mt-2 print:mt-0.5">
@@ -849,7 +849,7 @@ export function DashboardView({
         </div>
 
         <div className="glass-surface rounded-2xl p-5 print-kpi-card">
-          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
+          <p className="text-xs print:text-[9.5px] font-semibold text-slate-600 dark:text-slate-300 truncate print:whitespace-normal print:overflow-visible print:leading-tight">
             {t.dashKpiAvgStaff}
           </p>
           <p className="text-2xl sm:text-3xl print:text-base font-bold text-violet-700 dark:text-violet-300 font-mono-tabular mt-2 print:mt-0.5">
@@ -858,7 +858,7 @@ export function DashboardView({
         </div>
 
         <div className="glass-surface rounded-2xl p-5 print-kpi-card">
-          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
+          <p className="text-xs print:text-[9.5px] font-semibold text-slate-600 dark:text-slate-300 truncate print:whitespace-normal print:overflow-visible print:leading-tight">
             {t.dashKpiSatisfactionRate}
           </p>
           <p className="text-2xl sm:text-3xl print:text-base font-bold text-emerald-700 dark:text-emerald-300 font-mono-tabular mt-2 print:mt-0.5">
@@ -867,7 +867,7 @@ export function DashboardView({
         </div>
 
         <div className="glass-surface rounded-2xl p-5 print-kpi-card">
-          <p className="text-xs print:text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">
+          <p className="text-xs print:text-[9.5px] font-semibold text-slate-600 dark:text-slate-300 truncate print:whitespace-normal print:overflow-visible print:leading-tight">
             {t.dashKpiBranches}
           </p>
           <p className="text-2xl sm:text-3xl print:text-base font-bold text-indigo-700 dark:text-indigo-300 font-mono-tabular mt-2 print:mt-0.5">
@@ -1107,7 +1107,7 @@ export function DashboardView({
                 cutout="40%"
                 heightClass="h-[310px]"
                 printContainerClass="print-pie-box-sm"
-                legendPosition={branchSharePieData.labels.length > 5 ? 'right' : 'bottom'}
+                legendPosition="bottom"
               />
             </article>
           </div>
@@ -1282,6 +1282,8 @@ export function DashboardView({
                     isPrintMode={isPrintActive}
                     unitLabel={t.dashResponsesUnit}
                     ariaLabel={`${branchName} ${activeChartTab}`}
+                    usePatterns={false}
+                    cutout="34%"
                     printContainerClass="print-branch-pie-box-sm"
                   />
                 </article>

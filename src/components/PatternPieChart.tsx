@@ -101,7 +101,7 @@ export function PatternPieChart({
   theme = 'dark',
   unitLabel = 'responses',
   colors,
-  usePatterns = true,
+  usePatterns = false,
   cutout = '0%',
   heightClass = 'h-[290px]',
   printContainerClass = 'print-branch-pie-box-sm',
@@ -127,9 +127,10 @@ export function PatternPieChart({
     const sliceBorder = effectiveDark ? 'rgba(9, 13, 22, 0.9)' : '#FFFFFF';
     const palette = colors && colors.length ? colors : [...RATING_COLORS];
 
+    const shouldUsePatterns = usePatterns && !isPrintMode;
     const sliceFills = labels.map((_, index) => {
       const baseColor = palette[index % palette.length];
-      return usePatterns
+      return shouldUsePatterns
         ? createPatternFill(PATTERN_TYPES[index % PATTERN_TYPES.length], baseColor)
         : baseColor;
     });
@@ -168,7 +169,7 @@ export function PatternPieChart({
         plugins: {
           legend: {
             position: effectiveLegendPos,
-            align: effectiveLegendPos === 'right' ? 'center' : 'center',
+            align: 'center',
             labels: {
               color: textColor,
               padding: isPrintMode
@@ -178,13 +179,13 @@ export function PatternPieChart({
                 : isManyItems
                 ? 5
                 : 9,
-              boxWidth: isPrintMode ? 8 : isManyItems ? 10 : 13,
-              boxHeight: isPrintMode ? 7 : isManyItems ? 8 : 10,
+              boxWidth: isPrintMode ? (isManyItems ? 7 : 8) : isManyItems ? 10 : 13,
+              boxHeight: isPrintMode ? (isManyItems ? 6 : 7) : isManyItems ? 8 : 10,
               font: {
                 size: isPrintMode
                   ? isManyItems
-                    ? 8
-                    : 9
+                    ? 7.5
+                    : 8.5
                   : isManyItems
                   ? 9.5
                   : 11,
@@ -198,8 +199,11 @@ export function PatternPieChart({
                 return (chart.data.labels || []).map((label, idx) => {
                   const count = Number(values[idx] || 0);
                   const pct = sum > 0 ? ((count / sum) * 100).toFixed(1) : '0.0';
+                  const text = isManyItems
+                    ? `${String(label)} (${count} · ${pct}%)`
+                    : `${String(label)} — ${count} (${pct}%)`;
                   return {
-                    text: `${String(label)} — ${count} (${pct}%)`,
+                    text,
                     fillStyle: Array.isArray(dataset.backgroundColor)
                       ? (dataset.backgroundColor[idx] as string)
                       : '#3B82F6',
